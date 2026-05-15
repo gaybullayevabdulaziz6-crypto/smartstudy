@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Study — Profil</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--bg:#0a0e1a;--surface:#111827;--card:#1a2236;--border:#2a3650;--accent:#3b82f6;--accent2:#06b6d4;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--purple:#8b5cf6;--text:#e2e8f0;--muted:#64748b;}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+    .topnav{position:sticky;top:0;z-index:100;background:rgba(10,14,26,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 28px;height:60px;display:flex;align-items:center;gap:16px;}
+    .back-btn{background:none;border:none;color:var(--muted);font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:8px;transition:all 0.2s;}
+    .back-btn:hover{color:var(--text);background:rgba(255,255,255,0.05);}
+    .main{padding:32px;max-width:800px;margin:0 auto;}
+
+    /* Profile hero */
+    .profile-hero{background:linear-gradient(135deg,var(--card),var(--surface));border:1px solid var(--border);border-radius:24px;padding:32px;display:flex;align-items:center;gap:24px;margin-bottom:24px;position:relative;overflow:hidden;}
+    .profile-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--purple));}
+    .avatar-big{width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,var(--purple),var(--accent));display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;flex-shrink:0;position:relative;}
+    .avatar-edit{position:absolute;bottom:-4px;right:-4px;width:24px;height:24px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;border:2px solid var(--bg);}
+    .profile-info h1{font-size:22px;font-weight:800;}
+    .profile-info p{color:var(--muted);font-size:13px;margin-top:3px;}
+    .profile-badges{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+    .pbadge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;}
+    .pbadge.blue{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.25);color:var(--accent);}
+    .pbadge.green{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);color:var(--green);}
+    .pbadge.yellow{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);color:var(--yellow);}
+
+    /* Cards */
+    .section-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin:24px 0 12px;}
+    .settings-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:16px;}
+    .settings-row{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--border);transition:background 0.2s;cursor:pointer;}
+    .settings-row:last-child{border-bottom:none;}
+    .settings-row:hover{background:rgba(59,130,246,0.04);}
+    .row-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+    .row-info{flex:1;}
+    .row-title{font-size:14px;font-weight:700;}
+    .row-desc{font-size:12px;color:var(--muted);margin-top:2px;}
+    .row-value{font-size:13px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+    .row-arrow{color:var(--muted);font-size:12px;}
+
+    /* Toggle */
+    .toggle{width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:background 0.25s;flex-shrink:0;}
+    .toggle.on{background:var(--accent);}
+    .toggle::after{content:'';position:absolute;width:18px;height:18px;background:white;border-radius:50%;top:3px;left:3px;transition:transform 0.25s;box-shadow:0 2px 4px rgba(0,0,0,0.3);}
+    .toggle.on::after{transform:translateX(20px);}
+
+    /* Form */
+    .form-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:16px;}
+    .form-card h3{font-size:15px;font-weight:800;margin-bottom:18px;}
+    .field{margin-bottom:16px;}
+    label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:0.5px;text-transform:uppercase;}
+    input,select{width:100%;padding:12px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'Sora',sans-serif;font-size:14px;transition:all 0.2s;outline:none;}
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.1);}
+    select option{background:var(--surface);}
+    .btn-save{padding:12px 28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;color:white;font-family:'Sora',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .btn-save:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(59,130,246,0.4);}
+
+    /* Danger zone */
+    .danger-card{background:rgba(239,68,68,0.04);border:1px solid rgba(239,68,68,0.2);border-radius:18px;padding:24px;margin-bottom:24px;}
+    .danger-card h3{font-size:15px;font-weight:800;color:var(--red);margin-bottom:12px;}
+    .btn-danger{padding:10px 24px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:10px;color:var(--red);font-family:'Sora',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .btn-danger:hover{background:rgba(239,68,68,0.2);}
+
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);z-index:1000;display:none;align-items:center;justify-content:center;}
+    .modal-overlay.show{display:flex;}
+    .modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:420px;animation:modalIn 0.3s ease;}
+    @keyframes modalIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+    .modal h3{font-size:18px;font-weight:800;margin-bottom:6px;}
+    .modal p{font-size:13px;color:var(--muted);margin-bottom:20px;}
+    .modal-btns{display:flex;gap:10px;margin-top:20px;}
+
+    .toast{position:fixed;bottom:24px;right:24px;z-index:2000;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 20px;font-size:13px;font-weight:700;display:none;align-items:center;gap:8px;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
+    .toast.show{display:flex;animation:toastIn 0.3s ease;}
+    .toast.success{border-color:rgba(16,185,129,0.4);color:var(--green);}
+    .toast.error{border-color:rgba(239,68,68,0.4);color:var(--red);}
+    @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+
+<nav class="topnav">
+  <button class="back-btn" onclick="window.location.href='dashboard.html'">← Orqaga</button>
+  <span style="font-size:15px;font-weight:800;">👤 Profil & Sozlamalar</span>
+</nav>
+
+<div class="main">
+
+  <!-- PROFILE HERO -->
+  <div class="profile-hero">
+    <div class="avatar-big" id="avatarBig">
+      A
+      <div class="avatar-edit" onclick="document.getElementById('avatarInput').click()">✏️</div>
+    </div>
+    <div class="profile-info">
+      <h1 id="profileName">Foydalanuvchi</h1>
+      <p id="profileEmail">email@gmail.com</p>
+      <div class="profile-badges">
+        <span class="pbadge blue" id="profileRole">👨‍🎓 Talaba</span>
+        <span class="pbadge green" id="profileStreak">🔥 0 kun streak</span>
+        <span class="pbadge yellow" id="profileTests">📝 0 test</span>
+      </div>
+    </div>
+    <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="changeAvatar(this)"/>
+  </div>
+
+  <!-- SHAXSIY MA'LUMOTLAR -->
+  <div class="section-title">Shaxsiy ma'lumotlar</div>
+  <div class="form-card">
+    <h3>✏️ Ma'lumotlarni tahrirlash</h3>
+    <div class="field">
+      <label>To'liq ism</label>
+      <input type="text" id="editName" placeholder="Ism Familiya"/>
+    </div>
+    <div class="field">
+      <label>Email manzil</label>
+      <input type="email" id="editEmail" placeholder="email@gmail.com" readonly style="opacity:0.6;cursor:not-allowed;"/>
+    </div>
+    <div class="field">
+      <label>Rol</label>
+      <select id="editRole">
+        <option value="student">👨‍🎓 Talaba</option>
+        <option value="teacher">👨‍🏫 O'qituvchi</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Ta'lim muassasasi (ixtiyoriy)</label>
+      <input type="text" id="editSchool" placeholder="Masalan: Toshkent Davlat Texnika Universiteti"/>
+    </div>
+    <button class="btn-save" onclick="saveProfile()">💾 Saqlash</button>
+  </div>
+
+  <!-- SOZLAMALAR -->
+  <div class="section-title">Sozlamalar</div>
+  <div class="settings-card">
+    <div class="settings-row" onclick="toggleSetting('notifications')">
+      <div class="row-icon" style="background:rgba(59,130,246,0.12);">🔔</div>
+      <div class="row-info">
+        <div class="row-title">Bildirishnomalar</div>
+        <div class="row-desc">Yangi mavzu va test eslatlari</div>
+      </div>
+      <div class="toggle on" id="toggle-notifications"></div>
+    </div>
+    <div class="settings-row" onclick="toggleSetting('sound')">
+      <div class="row-icon" style="background:rgba(16,185,129,0.12);">🔊</div>
+      <div class="row-info">
+        <div class="row-title">Ovozli signallar</div>
+        <div class="row-desc">Test vaqtida ovozli xabarlar</div>
+      </div>
+      <div class="toggle" id="toggle-sound"></div>
+    </div>
+    <div class="settings-row" onclick="toggleSetting('darkmode')">
+      <div class="row-icon" style="background:rgba(139,92,246,0.12);">🌙</div>
+      <div class="row-info">
+        <div class="row-title">Qorong'u rejim</div>
+        <div class="row-desc">Hozirda faol</div>
+      </div>
+      <div class="toggle on" id="toggle-darkmode"></div>
+    </div>
+    <div class="settings-row" onclick="toggleSetting('ai_hints')">
+      <div class="row-icon" style="background:rgba(245,158,11,0.12);">🤖</div>
+      <div class="row-info">
+        <div class="row-title">AI maslahatlar</div>
+        <div class="row-desc">Test paytida AI ko'rsatmalari</div>
+      </div>
+      <div class="toggle on" id="toggle-ai_hints"></div>
+    </div>
+  </div>
+
+  <!-- QIYINLIK DARAJASI -->
+  <div class="section-title">O'rganish sozlamalari</div>
+  <div class="form-card">
+    <h3>📚 O'rganish uslubi</h3>
+    <div class="field">
+      <label>Qiyinlik darajasi (standart)</label>
+      <select id="difficulty">
+        <option value="beginner">🟢 Boshlang'ich</option>
+        <option value="intermediate" selected>🟡 O'rta</option>
+        <option value="advanced">🔴 Yuqori</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Kunlik dars maqsadi</label>
+      <select id="dailyGoal">
+        <option value="1">1 mavzu/kun</option>
+        <option value="2" selected>2 mavzu/kun</option>
+        <option value="3">3 mavzu/kun</option>
+        <option value="5">5 mavzu/kun</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Sevimli fan</label>
+      <select id="favSubject">
+        <option value="math">📐 Matematika</option>
+        <option value="physics">⚡ Fizika</option>
+        <option value="chemistry">🧪 Kimyo</option>
+        <option value="biology">🌿 Biologiya</option>
+        <option value="programming">💻 Dasturlash</option>
+        <option value="uzbek">📖 Ona tili</option>
+        <option value="english">🌍 Ingliz tili</option>
+        <option value="history">📜 Tarix</option>
+        <option value="informatics">🖥 Informatika</option>
+        <option value="economics">📊 Iqtisodiyot</option>
+      </select>
+    </div>
+    <button class="btn-save" onclick="saveSettings()">💾 Saqlash</button>
+  </div>
+
+  <!-- STATISTIKA -->
+  <div class="section-title">Mening statistikam</div>
+  <div class="settings-card">
+    <div class="settings-row">
+      <div class="row-icon" style="background:rgba(59,130,246,0.12);">📝</div>
+      <div class="row-info"><div class="row-title">Jami testlar</div></div>
+      <div class="row-value" id="statTests">0</div>
+    </div>
+    <div class="settings-row">
+      <div class="row-icon" style="background:rgba(16,185,129,0.12);">📈</div>
+      <div class="row-info"><div class="row-title">O'rtacha ball</div></div>
+      <div class="row-value" id="statAvg">0%</div>
+    </div>
+    <div class="settings-row">
+      <div class="row-icon" style="background:rgba(245,158,11,0.12);">🔥</div>
+      <div class="row-info"><div class="row-title">Streak</div></div>
+      <div class="row-value" id="statStreak">0 kun</div>
+    </div>
+    <div class="settings-row">
+      <div class="row-icon" style="background:rgba(139,92,246,0.12);">🏆</div>
+      <div class="row-info"><div class="row-title">O'zlashtirilgan mavzular</div></div>
+      <div class="row-value" id="statMastered">0</div>
+    </div>
+    <div class="settings-row" onclick="resetStats()" style="cursor:pointer;">
+      <div class="row-icon" style="background:rgba(239,68,68,0.1);">🗑</div>
+      <div class="row-info">
+        <div class="row-title" style="color:var(--red);">Statistikani tozalash</div>
+        <div class="row-desc">Barcha progress va natijalar o'chiriladi</div>
+      </div>
+      <div class="row-arrow">›</div>
+    </div>
+  </div>
+
+  <!-- XAVFLI ZONA -->
+  <div class="section-title">Hisobni boshqarish</div>
+  <div class="danger-card">
+    <h3>⚠️ Xavfli zona</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+      Quyidagi amallar qaytarib bo'lmaydi. Ehtiyot bo'ling.
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn-danger" onclick="showLogoutModal()">⏏ Tizimdan chiqish</button>
+      <button class="btn-danger" onclick="showDeleteModal()">🗑 Hisobni o'chirish</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- LOGOUT MODAL -->
+<div class="modal-overlay" id="logoutModal">
+  <div class="modal">
+    <h3>⏏ Tizimdan chiqish</h3>
+    <p>Haqiqatan ham chiqmoqchimisiz? Barcha ma'lumotlar qurilmada saqlanib qoladi.</p>
+    <div class="modal-btns">
+      <button onclick="closeModal('logoutModal')" style="flex:1;padding:11px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:Sora,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">Bekor</button>
+      <button onclick="doLogout()" style="flex:1;padding:11px;border-radius:10px;background:var(--accent);border:none;color:white;font-family:Sora,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">Chiqish</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h3 style="color:var(--red);">⚠️ Hisobni o'chirish</h3>
+    <p>Bu amal barcha ma'lumotlaringizni o'chiradi. Qaytarib bo'lmaydi!</p>
+    <div class="field" style="margin-top:16px;">
+      <label>Tasdiqlash uchun "O'CHIRISH" yozing</label>
+      <input type="text" id="deleteConfirm" placeholder="O'CHIRISH"/>
+    </div>
+    <div class="modal-btns">
+      <button onclick="closeModal('deleteModal')" style="flex:1;padding:11px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:Sora,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">Bekor</button>
+      <button onclick="doDelete()" style="flex:1;padding:11px;border-radius:10px;background:var(--red);border:none;color:white;font-family:Sora,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">O'chirish</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// =================== INIT ===================
+document.addEventListener('DOMContentLoaded', () => {
+  const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+  if (!user.email) { window.location.href = 'login.html'; return; }
+
+  const stats = JSON.parse(localStorage.getItem('studyStats') || '{}');
+  const prefs = JSON.parse(localStorage.getItem('userPrefs') || '{}');
+
+  // Profile
+  document.getElementById('profileName').textContent = user.name || 'Foydalanuvchi';
+  document.getElementById('profileEmail').textContent = user.email || '';
+  document.getElementById('avatarBig').childNodes[0].textContent = (user.name || 'A')[0].toUpperCase();
+  document.getElementById('profileRole').textContent = user.role === 'teacher' ? '👨‍🏫 O\'qituvchi' : '👨‍🎓 Talaba';
+  document.getElementById('profileStreak').textContent = '🔥 ' + (stats.streak || 0) + ' kun streak';
+  document.getElementById('profileTests').textContent = '📝 ' + (stats.tests || 0) + ' test';
+
+  // Form
+  document.getElementById('editName').value = user.name || '';
+  document.getElementById('editEmail').value = user.email || '';
+  document.getElementById('editRole').value = user.role || 'student';
+  document.getElementById('editSchool').value = user.school || '';
+
+  // Stats
+  document.getElementById('statTests').textContent = stats.tests || 0;
+  document.getElementById('statAvg').textContent = (stats.avgScore || 0) + '%';
+  document.getElementById('statStreak').textContent = (stats.streak || 0) + ' kun';
+  document.getElementById('statMastered').textContent = stats.mastered || 0;
+
+  // Prefs
+  if (prefs.difficulty) document.getElementById('difficulty').value = prefs.difficulty;
+  if (prefs.dailyGoal) document.getElementById('dailyGoal').value = prefs.dailyGoal;
+  if (prefs.favSubject) document.getElementById('favSubject').value = prefs.favSubject;
+
+  // Toggles
+  const settings = JSON.parse(localStorage.getItem('userSettings') || '{"notifications":true,"sound":false,"darkmode":true,"ai_hints":true}');
+  Object.entries(settings).forEach(([key, val]) => {
+    const el = document.getElementById('toggle-' + key);
+    if (el) el.classList.toggle('on', val);
+  });
+});
+
+// =================== SAVE PROFILE ===================
+function saveProfile() {
+  const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+  user.name = document.getElementById('editName').value.trim();
+  user.role = document.getElementById('editRole').value;
+  user.school = document.getElementById('editSchool').value.trim();
+  localStorage.setItem('currentUser', JSON.stringify(user));
+  showToast('✅ Profil saqlandi!', 'success');
+}
+
+// =================== SAVE SETTINGS ===================
+function saveSettings() {
+  const prefs = {
+    difficulty: document.getElementById('difficulty').value,
+    dailyGoal: document.getElementById('dailyGoal').value,
+    favSubject: document.getElementById('favSubject').value,
+  };
+  localStorage.setItem('userPrefs', JSON.stringify(prefs));
+  showToast('✅ Sozlamalar saqlandi!', 'success');
+}
+
+// =================== TOGGLE ===================
+function toggleSetting(key) {
+  const el = document.getElementById('toggle-' + key);
+  const settings = JSON.parse(localStorage.getItem('userSettings') || '{}');
+  const newVal = !el.classList.contains('on');
+  el.classList.toggle('on', newVal);
+  settings[key] = newVal;
+  localStorage.setItem('userSettings', JSON.stringify(settings));
+}
+
+// =================== RESET STATS ===================
+function resetStats() {
+  if (confirm('Barcha statistikani o\'chirishni tasdiqlaysizmi?')) {
+    localStorage.setItem('studyStats', JSON.stringify({streak:0,tests:0,avgScore:0,mastered:0,subjectProgress:{}}));
+    showToast('🗑 Statistika tozalandi', 'success');
+    setTimeout(() => location.reload(), 1000);
+  }
+}
+
+// =================== AVATAR ===================
+function changeAvatar(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+    user.avatar = e.target.result;
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    document.getElementById('avatarBig').style.backgroundImage = `url(${e.target.result})`;
+    document.getElementById('avatarBig').style.backgroundSize = 'cover';
+    showToast('✅ Rasm saqlandi!', 'success');
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+// =================== MODALS ===================
+function showLogoutModal() { document.getElementById('logoutModal').classList.add('show'); }
+function showDeleteModal() { document.getElementById('deleteModal').classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function doLogout() { localStorage.removeItem('currentUser'); window.location.href = 'login.html'; }
+function doDelete() {
+  const val = document.getElementById('deleteConfirm').value;
+  if (val !== "O'CHIRISH") { showToast('❌ Noto\'g\'ri so\'z', 'error'); return; }
+  localStorage.clear();
+  window.location.href = 'index.html';
+}
+
+// =================== TOAST ===================
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

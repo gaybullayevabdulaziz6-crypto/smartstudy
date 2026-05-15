@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Study & Career Advisor — Kirish</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>emailjs.init('5HDZRaQUF_gEpt3L');</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    var _SURL = 'https://ikhcfirygnmsmnrfakiv.supabase.co';
+    var _SKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlraGNmaXJ5Z25tc21ucmZha2l2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2MjEzNTQsImV4cCI6MjA5MjE5NzM1NH0.M7GJCT_NJtbdvGtrRFZ-QgOmIk-fgh4ZC_9arr7EVkk';
+    var supabase = window.supabase.createClient(_SURL, _SKEY);
+  </script>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --card: #1a2236;
+      --border: #2a3650;
+      --accent: #3b82f6;
+      --accent2: #06b6d4;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --glow: 0 0 40px rgba(59,130,246,0.25);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Sora', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    /* Animated background */
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: gridMove 20s linear infinite;
+    }
+    @keyframes gridMove { from{background-position:0 0} to{background-position:40px 40px} }
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.15; z-index: 0;
+      animation: orbFloat 8s ease-in-out infinite;
+    }
+    .orb1 { width:400px; height:400px; background:#3b82f6; top:-100px; left:-100px; animation-delay:0s; }
+    .orb2 { width:300px; height:300px; background:#06b6d4; bottom:-80px; right:-80px; animation-delay:3s; }
+    .orb3 { width:200px; height:200px; background:#8b5cf6; top:50%; left:60%; animation-delay:6s; }
+    @keyframes orbFloat {
+      0%,100%{transform:translate(0,0) scale(1)}
+      50%{transform:translate(20px,-20px) scale(1.05)}
+    }
+
+    /* Main card */
+    .login-wrap {
+      position: relative; z-index: 10;
+      width: 100%; max-width: 460px;
+      padding: 20px;
+    }
+    .logo-area {
+      text-align: center; margin-bottom: 32px;
+      animation: fadeDown 0.6s ease both;
+    }
+    .logo-icon {
+      width: 64px; height: 64px; margin: 0 auto 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 8px 32px rgba(59,130,246,0.4);
+    }
+    .logo-area h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-area p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: var(--glow), 0 24px 48px rgba(0,0,0,0.4);
+      animation: fadeUp 0.6s ease 0.1s both;
+    }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 4px;
+      background: var(--surface); border-radius: 12px; padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab {
+      flex: 1; padding: 10px; border: none; border-radius: 9px;
+      font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.25s;
+      background: transparent; color: var(--muted);
+    }
+    .tab.active {
+      background: var(--accent); color: white;
+      box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+    }
+
+    /* Steps */
+    .step { display: none; }
+    .step.active { display: block; animation: fadeUp 0.3s ease both; }
+
+    .step-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 2px;
+      color: var(--accent); text-transform: uppercase; margin-bottom: 8px;
+    }
+    h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+    /* Form */
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.5px; }
+    input, select {
+      width: 100%; padding: 13px 16px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 12px; color: var(--text);
+      font-family: 'Sora', sans-serif; font-size: 14px;
+      transition: all 0.25s; outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+    }
+    select option { background: var(--surface); }
+
+    /* OTP */
+    .otp-grid { display: flex; gap: 10px; justify-content: center; margin: 20px 0; }
+    .otp-input {
+      width: 52px; height: 60px; text-align: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700;
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 14px; color: var(--text);
+      transition: all 0.2s; outline: none;
+    }
+    .otp-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2), 0 0 20px rgba(59,130,246,0.2);
+      transform: scale(1.05);
+    }
+    .otp-input.filled { border-color: var(--accent2); color: var(--accent2); }
+
+    /* Email display */
+    .email-badge {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 16px;
+      font-family: 'JetBrains Mono', monospace; font-size: 13px;
+      color: var(--accent2); margin-bottom: 16px; text-align: center;
+    }
+
+    /* Role select cards */
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .role-card {
+      padding: 16px; border: 2px solid var(--border);
+      border-radius: 14px; cursor: pointer; text-align: center;
+      transition: all 0.25s; background: var(--surface);
+    }
+    .role-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .role-card.selected { border-color: var(--accent); background: rgba(59,130,246,0.1); }
+    .role-card .role-icon { font-size: 28px; margin-bottom: 8px; }
+    .role-card .role-name { font-size: 13px; font-weight: 700; }
+    .role-card .role-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Apple/iOS */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0; color: var(--muted); font-size: 12px;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .apple-btn {
+      width: 100%; padding: 13px; border-radius: 12px;
+      background: white; color: #000; border: none;
+      font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: all 0.25s;
+    }
+    .apple-btn:hover { background: #f0f0f0; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(255,255,255,0.15); }
+    .apple-icon { font-size: 18px; }
+
+    /* Timer */
+    .timer-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .timer { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 14px; font-weight: 700; }
+    .resend-btn {
+      background: none; border: none; color: var(--muted);
+      font-family: 'Sora', sans-serif; font-size: 13px; cursor: pointer;
+      transition: color 0.2s;
+    }
+    .resend-btn:not(:disabled):hover { color: var(--accent); }
+    .resend-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* Main button */
+    .btn {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 12px; color: white;
+      font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: all 0.3s;
+      box-shadow: 0 8px 24px rgba(59,130,246,0.35);
+      position: relative; overflow: hidden;
+    }
+    .btn::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(59,130,246,0.5); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn.loading { pointer-events: none; }
+    .btn.loading::before {
+      content: ''; position: absolute;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3); border-top-color: white;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      left: 50%; top: 50%; transform: translate(-50%,-50%);
+    }
+    @keyframes spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+    /* Alert */
+    .alert {
+      padding: 12px 16px; border-radius: 10px; font-size: 13px;
+      margin-bottom: 16px; display: none; align-items: center; gap: 8px;
+    }
+    .alert.show { display: flex; animation: fadeUp 0.3s ease; }
+    .alert.success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--green); }
+    .alert.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+    .alert.info { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); color: var(--accent); }
+
+    /* Progress dots */
+    .progress-dots {
+      display: flex; gap: 6px; justify-content: center; margin-bottom: 24px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border); transition: all 0.3s;
+    }
+    .dot.active { background: var(--accent); transform: scale(1.3); }
+    .dot.done { background: var(--green); }
+
+    .back-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: none; border: none; color: var(--muted);
+      font-family: 'Sora', sans-serif; font-size: 13px; cursor: pointer;
+      margin-bottom: 20px; transition: color 0.2s;
+    }
+    .back-btn:hover { color: var(--text); }
+
+    .small-text { font-size: 12px; color: var(--muted); text-align: center; margin-top: 16px; }
+    .small-text a { color: var(--accent); text-decoration: none; }
+    .small-text a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="login-wrap">
+  <div class="logo-area">
+    <div class="logo-icon">🧠</div>
+    <h1>Smart Study Advisor</h1>
+    <p>AI yordamida o'qing, karyerangizni rejalashtiring</p>
+  </div>
+
+  <div class="card">
+
+    <!-- STEP 1: Email kirish -->
+    <div class="step active" id="step1">
+      <div class="progress-dots">
+        <div class="dot active" id="d1"></div>
+        <div class="dot" id="d2"></div>
+        <div class="dot" id="d3"></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('login')">Kirish</button>
+        <button class="tab" onclick="switchTab('register')">Ro'yxatdan o'tish</button>
+      </div>
+
+      <div id="login-form">
+        <div class="step-label">QADAM 1</div>
+        <h2>Xush kelibsiz!</h2>
+        <p class="subtitle">Email manzilingizni kiriting, kod yuboramiz</p>
+
+        <div class="alert info show" id="info1">
+          <span>📧</span> Emailingizga 6 xonali tasdiqlash kodi yuboriladi
+        </div>
+
+        <div class="field">
+          <label>EMAIL MANZIL</label>
+          <input type="email" id="emailInput" placeholder="misol@gmail.com" />
+        </div>
+
+        <button class="btn" id="sendBtn" onclick="sendCode()">
+          <span id="sendBtnText">Kod yuborish →</span>
+        </button>
+
+        <div class="divider">yoki</div>
+
+        <button class="apple-btn" onclick="appleLogin()">
+          <span class="apple-icon"></span>
+          iCloud / Apple ID bilan kirish
+        </button>
+
+        <p class="small-text">
+          iOS qurilma ishlatayapsizmi? Apple ID orqali kiring 
+        </p>
+      </div>
+
+      <div id="register-form" style="display:none;">
+        <div class="step-label">RO'YXATDAN O'TISH</div>
+        <h2>Yangi hisob</h2>
+        <p class="subtitle">Ma'lumotlaringizni kiriting</p>
+
+        <div class="field">
+          <label>TO'LIQ ISM</label>
+          <input type="text" id="regName" placeholder="Ism Familiya" />
+        </div>
+        <div class="field">
+          <label>EMAIL MANZIL</label>
+          <input type="email" id="regEmail" placeholder="misol@gmail.com" />
+        </div>
+
+        <button class="btn" onclick="registerSendCode()">Tasdiqlash kodi olish →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: OTP kod -->
+    <div class="step" id="step2">
+      <div class="progress-dots">
+        <div class="dot done" id="d1b"></div>
+        <div class="dot active" id="d2b"></div>
+        <div class="dot" id="d3b"></div>
+      </div>
+
+      <button class="back-btn" onclick="goBack(1)">← Orqaga</button>
+      <div class="step-label">QADAM 2</div>
+      <h2>Kodni kiriting</h2>
+      <p class="subtitle">Emailingizga yuborilgan 6 raqamli kodni kiriting</p>
+
+      <div class="email-badge" id="emailBadge">misol@gmail.com</div>
+
+      <div class="alert success" id="codeAlert">
+        <span>✅</span> Kod muvaffaqiyatli yuborildi!
+      </div>
+
+      <div class="otp-grid">
+        <input class="otp-input" maxlength="1" id="otp0" oninput="otpNext(0)" onkeydown="otpBack(event,0)" />
+        <input class="otp-input" maxlength="1" id="otp1" oninput="otpNext(1)" onkeydown="otpBack(event,1)" />
+        <input class="otp-input" maxlength="1" id="otp2" oninput="otpNext(2)" onkeydown="otpBack(event,2)" />
+        <input class="otp-input" maxlength="1" id="otp3" oninput="otpNext(3)" onkeydown="otpBack(event,3)" />
+        <input class="otp-input" maxlength="1" id="otp4" oninput="otpNext(4)" onkeydown="otpBack(event,4)" />
+        <input class="otp-input" maxlength="1" id="otp5" oninput="otpNext(5)" onkeydown="otpBack(event,5)" />
+      </div>
+
+      <div class="timer-row">
+        <span class="timer" id="timerDisplay">02:00</span>
+        <button class="resend-btn" id="resendBtn" disabled onclick="resendCode()">Qayta yuborish</button>
+      </div>
+
+      <div class="alert error" id="codeError" style="display:none;">
+        <span>❌</span> Noto'g'ri kod. Qayta urinib ko'ring.
+      </div>
+
+      <button class="btn" onclick="verifyCode()">Tasdiqlash →</button>
+    </div>
+
+    <!-- STEP 3: Rol tanlash -->
+    <div class="step" id="step3">
+      <div class="progress-dots">
+        <div class="dot done"></div>
+        <div class="dot done"></div>
+        <div class="dot active"></div>
+      </div>
+
+      <button class="back-btn" onclick="goBack(2)">← Orqaga</button>
+      <div class="step-label">QADAM 3</div>
+      <h2>Kim siz?</h2>
+      <p class="subtitle">Rolingizni tanlang — interfeys shunga moslashadi</p>
+
+      <div class="role-grid">
+        <div class="role-card" id="role-student" onclick="selectRole('student')">
+          <div class="role-icon">👨‍🎓</div>
+          <div class="role-name">Talaba</div>
+          <div class="role-desc">O'rganish va testlar</div>
+        </div>
+        <div class="role-card" id="role-teacher" onclick="selectRole('teacher')">
+          <div class="role-icon">👨‍🏫</div>
+          <div class="role-name">O'qituvchi</div>
+          <div class="role-desc">Dars berish va nazorat</div>
+        </div>
+      </div>
+
+      <div class="alert info show">
+        <span>ℹ️</span> Rolni keyinchalik sozlamalarda o'zgartirish mumkin
+      </div>
+
+      <button class="btn" id="enterBtn" onclick="enterDashboard()" disabled>
+        Tizimga kirish →
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // =================== STATE ===================
+  let currentEmail = '';
+  let generatedCode = '';
+  let timerInterval;
+  let selectedRole = '';
+  let currentTab = 'login';
+
+  // =================== TABS ===================
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach((t,i) => {
+      t.classList.toggle('active', (i===0 && tab==='login') || (i===1 && tab==='register'));
+    });
+    document.getElementById('login-form').style.display = tab==='login' ? 'block' : 'none';
+    document.getElementById('register-form').style.display = tab==='register' ? 'block' : 'none';
+  }
+
+  // =================== SEND CODE ===================
+  function sendCode() {
+    const email = document.getElementById('emailInput').value.trim();
+    if (!validateEmail(email)) {
+      showAlert('emailInput', 'Iltimos, to\'g\'ri email kiriting!', 'error'); return;
+    }
+    currentEmail = email;
+    generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // EmailJS orqali haqiqiy email yuborish
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = true;
+    document.getElementById('sendBtnText').textContent = 'Yuborilmoqda...';
+
+    emailjs.send('A6463323z', 'template_86ng1ra', {
+      to_email: email,
+      to_name: email.split('@')[0],
+      code: generatedCode
+    }).then(() => {
+      document.getElementById('emailBadge').textContent = email;
+      document.getElementById('codeAlert').classList.add('show');
+      goToStep(2);
+      startTimer(120);
+      btn.disabled = false;
+      document.getElementById('sendBtnText').textContent = 'Kod yuborish →';
+    }).catch((err) => {
+      console.error('Email xatosi:', err);
+      alert('Email yuborishda xato! Qayta urinib koring.');
+      btn.disabled = false;
+      document.getElementById('sendBtnText').textContent = 'Kod yuborish →';
+    });
+  }
+
+  function registerSendCode() {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    if (!name) { alert('Ismingizni kiriting!'); return; }
+    if (!validateEmail(email)) { alert('To\'g\'ri email kiriting!'); return; }
+    currentEmail = email;
+    localStorage.setItem('pendingName', name);
+    generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+    emailjs.send('A6463323z', 'template_86ng1ra', {
+      to_email: email,
+      to_name: name,
+      code: generatedCode
+    }).then(() => {
+      document.getElementById('emailBadge').textContent = email;
+      goToStep(2);
+      startTimer(120);
+    }).catch((err) => {
+      console.error('Email xatosi:', err);
+      alert('Email yuborishda xato! Qayta urinib koring.');
+    });
+  }
+
+  // =================== OTP ===================
+  function otpNext(i) {
+    const el = document.getElementById('otp'+i);
+    if (el.value) {
+      el.classList.add('filled');
+      if (i < 5) document.getElementById('otp'+(i+1)).focus();
+      else verifyCode();
+    }
+  }
+  function otpBack(e, i) {
+    if (e.key==='Backspace' && !document.getElementById('otp'+i).value && i>0) {
+      document.getElementById('otp'+(i-1)).focus();
+      document.getElementById('otp'+(i-1)).classList.remove('filled');
+    }
+  }
+  function getOtpValue() {
+    return Array.from({length:6}, (_,i) => document.getElementById('otp'+i).value).join('');
+  }
+
+  function verifyCode() {
+    const entered = getOtpValue();
+    if (entered.length < 6) { 
+      document.getElementById('codeError').style.display='flex'; return; 
+    }
+    if (entered === generatedCode) {
+      document.getElementById('codeError').style.display='none';
+      clearInterval(timerInterval);
+
+      // Foydalanuvchini localStorage ga saqlash
+      const userName = localStorage.getItem('pendingName') || currentEmail.split('@')[0];
+      const userData = {
+        email: currentEmail,
+        name: userName,
+        loginTime: new Date().toISOString()
+      };
+      localStorage.setItem('currentUser', JSON.stringify(userData));
+      localStorage.removeItem('pendingName');
+
+      // Supabase ga saqlash (yangi foydalanuvchi bo'lsa)
+      saveUserToSupabase(currentEmail, userName);
+
+      goToStep(3);
+    } else {
+      document.getElementById('codeError').style.display='flex';
+      document.querySelectorAll('.otp-input').forEach(el => {
+        el.value=''; el.classList.remove('filled');
+      });
+      document.getElementById('otp0').focus();
+    }
+  }
+
+  // =================== TIMER ===================
+  function startTimer(seconds) {
+    let remaining = seconds;
+    document.getElementById('resendBtn').disabled = true;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      const m = Math.floor(remaining/60).toString().padStart(2,'0');
+      const s = (remaining%60).toString().padStart(2,'0');
+      document.getElementById('timerDisplay').textContent = m+':'+s;
+      if (--remaining < 0) {
+        clearInterval(timerInterval);
+        document.getElementById('timerDisplay').textContent = '00:00';
+        document.getElementById('resendBtn').disabled = false;
+      }
+    }, 1000);
+  }
+  function resendCode() {
+    generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+    document.querySelectorAll('.otp-input').forEach(el => {el.value=''; el.classList.remove('filled');});
+
+    emailjs.send('A6463323z', 'template_86ng1ra', {
+      to_email: currentEmail,
+      to_name: currentEmail.split('@')[0],
+      code: generatedCode
+    }).then(() => {
+      document.getElementById('codeAlert').classList.add('show');
+      startTimer(120);
+    }).catch(() => {
+      alert('Email yuborishda xato!');
+    });
+  }
+
+  // =================== ROLE ===================
+  function selectRole(role) {
+    selectedRole = role;
+    document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('role-'+role).classList.add('selected');
+    document.getElementById('enterBtn').disabled = false;
+  }
+
+  // =================== ENTER ===================
+  function enterDashboard() {
+    const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+    user.role = selectedRole;
+    localStorage.setItem('currentUser', JSON.stringify(user));
+
+    // Supabase da rolni yangilash
+    updateUserRole(user.email, selectedRole);
+
+    // Dashboard ga o'tish
+    window.location.href = 'dashboard.html';
+  }
+
+  // =================== SUPABASE ===================
+  async function saveUserToSupabase(email, name) {
+    try {
+      // Avval mavjudligini tekshirish - .single() ishlatmaymiz
+      const { data: existing } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', email);
+
+      if (!existing || existing.length === 0) {
+        // Yangi foydalanuvchi - qoshish
+        const { error } = await supabase.from('users').insert([{
+          email: email,
+          name: name,
+          role: 'student',
+          tests: 0,
+          avg_score: 0,
+          streak: 0
+        }]);
+        if(error) console.log('Insert xato:', error);
+        else console.log('Yangi foydalanuvchi saqlandi:', email);
+      } else {
+        // Mavjud foydalanuvchi - yangilash
+        await supabase.from('users')
+          .update({ name: name })
+          .eq('email', email);
+        console.log('Foydalanuvchi yangilandi:', email);
+      }
+    } catch(e) {
+      console.log('Supabase xato:', e);
+    }
+  }
+
+  async function updateUserRole(email, role) {
+    try {
+      await supabase.from('users').update({ role: role }).eq('email', email);
+    } catch(e) {
+      console.log('Role yangilanmadi:', e);
+    }
+  }
+
+  // =================== APPLE ===================
+  function appleLogin() {
+    alert('Apple ID integratsiya uchun backend kerak.\nHozircha: apple@icloud.com ga kod yuboring.');
+  }
+
+  // =================== STEPS ===================
+  function goToStep(n) {
+    document.querySelectorAll('.step').forEach((s,i) => {
+      s.classList.toggle('active', i+1===n);
+    });
+  }
+  function goBack(n) { goToStep(n); }
+
+  // =================== UTILS ===================
+  function validateEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+  function showAlert(inputId, msg, type) { alert(msg); }
+
+  // Auto-check if already logged in
+  window.addEventListener('load', () => {
+    const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    if (user && user.role) window.location.href = 'dashboard.html';
+  });
+</script>
+</body>
+</html>

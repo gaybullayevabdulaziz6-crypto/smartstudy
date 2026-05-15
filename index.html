@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Study & Career Advisor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0a0e1a; --surface:#111827; --card:#1a2236;
+      --border:#2a3650; --accent:#3b82f6; --accent2:#06b6d4;
+      --green:#10b981; --text:#e2e8f0; --muted:#64748b;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+    /* BG */
+    .bg-grid{position:fixed;inset:0;z-index:0;
+      background-image:linear-gradient(rgba(59,130,246,0.03) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(59,130,246,0.03) 1px,transparent 1px);
+      background-size:50px 50px;animation:gridMove 25s linear infinite;}
+    @keyframes gridMove{from{background-position:0 0}to{background-position:50px 50px}}
+    .orb{position:fixed;border-radius:50%;filter:blur(100px);opacity:0.12;z-index:0;}
+    .orb1{width:500px;height:500px;background:#3b82f6;top:-150px;left:-150px;animation:float 10s ease-in-out infinite;}
+    .orb2{width:400px;height:400px;background:#06b6d4;bottom:-100px;right:-100px;animation:float 12s ease-in-out infinite reverse;}
+    .orb3{width:250px;height:250px;background:#8b5cf6;top:40%;left:40%;animation:float 8s ease-in-out infinite 3s;}
+    @keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-30px)}}
+
+    /* HERO */
+    .hero{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;}
+
+    /* NAV */
+    nav{padding:20px 40px;display:flex;align-items:center;justify-content:space-between;
+      border-bottom:1px solid rgba(42,54,80,0.5);backdrop-filter:blur(10px);}
+    .nav-logo{display:flex;align-items:center;gap:10px;}
+    .nav-logo .logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+    .nav-logo span{font-size:16px;font-weight:800;}
+    .nav-links{display:flex;gap:8px;}
+    .nav-btn{padding:9px 22px;border-radius:10px;font-family:'Sora',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.25s;text-decoration:none;}
+    .nav-btn.outline{background:none;border:1.5px solid var(--border);color:var(--text);}
+    .nav-btn.outline:hover{border-color:var(--accent);color:var(--accent);}
+    .nav-btn.solid{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;box-shadow:0 4px 16px rgba(59,130,246,0.35);}
+    .nav-btn.solid:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(59,130,246,0.5);}
+
+    /* MAIN HERO */
+    .hero-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;
+      background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);
+      border-radius:100px;font-size:12px;font-weight:700;color:var(--accent);
+      margin-bottom:28px;animation:fadeDown 0.6s ease both;}
+    .badge-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+    h1{font-size:clamp(36px,6vw,72px);font-weight:900;line-height:1.05;letter-spacing:-2px;
+      margin-bottom:20px;animation:fadeDown 0.6s ease 0.1s both;}
+    h1 .gradient{background:linear-gradient(135deg,var(--accent),var(--accent2),#a78bfa);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+
+    .hero-sub{font-size:18px;color:var(--muted);max-width:560px;line-height:1.7;
+      margin-bottom:40px;animation:fadeDown 0.6s ease 0.2s both;}
+
+    .hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;animation:fadeDown 0.6s ease 0.3s both;}
+    .btn-big{padding:15px 36px;border-radius:14px;font-family:'Sora',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:all 0.3s;text-decoration:none;display:inline-flex;align-items:center;gap:8px;}
+    .btn-big.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;box-shadow:0 8px 32px rgba(59,130,246,0.4);}
+    .btn-big.primary:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(59,130,246,0.5);}
+    .btn-big.secondary{background:rgba(255,255,255,0.04);border:1.5px solid var(--border);color:var(--text);}
+    .btn-big.secondary:hover{border-color:var(--accent);background:rgba(59,130,246,0.06);}
+
+    /* STATS BAR */
+    .stats-bar{display:flex;gap:40px;justify-content:center;margin-top:60px;
+      padding:24px 40px;background:rgba(26,34,54,0.6);border:1px solid var(--border);
+      border-radius:20px;backdrop-filter:blur(20px);animation:fadeUp 0.6s ease 0.4s both;}
+    .stat-item{text-align:center;}
+    .stat-num{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .stat-txt{font-size:12px;color:var(--muted);margin-top:3px;}
+
+    /* FEATURES */
+    .features{position:relative;z-index:10;padding:80px 40px;max-width:1100px;margin:0 auto;}
+    .section-label{font-size:11px;font-weight:700;letter-spacing:3px;color:var(--accent);text-transform:uppercase;text-align:center;margin-bottom:12px;}
+    .section-title{font-size:36px;font-weight:800;text-align:center;letter-spacing:-1px;margin-bottom:50px;}
+
+    .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+    .feature-card{background:var(--card);border:1px solid var(--border);border-radius:20px;
+      padding:28px;transition:all 0.3s;position:relative;overflow:hidden;}
+    .feature-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));transform:scaleX(0);transition:transform 0.3s;}
+    .feature-card:hover{transform:translateY(-6px);border-color:rgba(59,130,246,0.3);box-shadow:0 20px 40px rgba(0,0,0,0.3);}
+    .feature-card:hover::before{transform:scaleX(1);}
+    .feat-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px;}
+    .feat-title{font-size:16px;font-weight:800;margin-bottom:8px;}
+    .feat-desc{font-size:13px;color:var(--muted);line-height:1.7;}
+
+    /* SUBJECTS PREVIEW */
+    .subjects-section{position:relative;z-index:10;padding:0 40px 80px;max-width:1100px;margin:0 auto;}
+    .subjects-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;}
+    .subjects-scroll::-webkit-scrollbar{height:4px;}
+    .subjects-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .subj-chip{flex-shrink:0;padding:12px 20px;background:var(--card);border:1px solid var(--border);
+      border-radius:14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
+      cursor:pointer;transition:all 0.2s;}
+    .subj-chip:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px);}
+
+    /* HOW IT WORKS */
+    .how-section{position:relative;z-index:10;padding:0 40px 80px;max-width:900px;margin:0 auto;text-align:center;}
+    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px;}
+    .step-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px 16px;}
+    .step-num{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;
+      font-weight:700;font-size:14px;margin:0 auto 14px;}
+    .step-title{font-size:14px;font-weight:800;margin-bottom:6px;}
+    .step-desc{font-size:12px;color:var(--muted);line-height:1.6;}
+
+    /* CTA */
+    .cta-section{position:relative;z-index:10;padding:0 40px 80px;text-align:center;}
+    .cta-box{background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(6,182,212,0.08));
+      border:1px solid rgba(59,130,246,0.2);border-radius:28px;padding:60px;max-width:700px;margin:0 auto;}
+    .cta-box h2{font-size:36px;font-weight:900;letter-spacing:-1px;margin-bottom:14px;}
+    .cta-box p{color:var(--muted);font-size:15px;line-height:1.7;margin-bottom:32px;}
+
+    /* FOOTER */
+    footer{position:relative;z-index:10;border-top:1px solid var(--border);
+      padding:24px 40px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;}
+
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+    @media(max-width:768px){
+      nav{padding:16px 20px;}
+      .features-grid,.steps{grid-template-columns:1fr;}
+      .stats-bar{flex-wrap:wrap;gap:20px;padding:20px;}
+      .features,.subjects-section,.how-section,.cta-section{padding-left:20px;padding-right:20px;}
+    }
+  </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="hero">
+  <nav>
+    <div class="nav-logo">
+      <div class="logo-icon">🧠</div>
+      <span>Smart Study Advisor</span>
+    </div>
+    <div class="nav-links">
+      <a href="login.html" class="nav-btn outline">Kirish</a>
+      <a href="login.html" class="nav-btn solid">Boshlash →</a>
+    </div>
+  </nav>
+
+  <div class="hero-body">
+    <div class="badge">
+      <div class="badge-dot"></div>
+      AI yordamida o'rganish tizimi
+    </div>
+    <h1>
+      O'qishingizni<br>
+      <span class="gradient">AI bilan yangi darajaga</span><br>
+      olib chiqing
+    </h1>
+    <p class="hero-sub">
+      10 ta fan, yuzlab mavzu, shaxsiylashtirilgan darslar va aqlli testlar — 
+      sun'iy intellekt sizni maqsadingizga olib boradi.
+    </p>
+    <div class="hero-btns">
+      <a href="login.html" class="btn-big primary">🚀 Bepul boshlash</a>
+      <a href="#features" class="btn-big secondary">📖 Qanday ishlaydi?</a>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item"><div class="stat-num">10+</div><div class="stat-txt">Fan</div></div>
+      <div class="stat-item"><div class="stat-num">100+</div><div class="stat-txt">Mavzu</div></div>
+      <div class="stat-item"><div class="stat-num">AI</div><div class="stat-txt">Ustoz</div></div>
+      <div class="stat-item"><div class="stat-num">∞</div><div class="stat-txt">Testlar</div></div>
+      <div class="stat-item"><div class="stat-num">24/7</div><div class="stat-txt">Ishlaydi</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="section-label">Xususiyatlar</div>
+  <h2 class="section-title">Nima uchun Smart Study?</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feat-icon" style="background:rgba(59,130,246,0.12);">🤖</div>
+      <div class="feat-title">AI Shaxsiy Ustoz</div>
+      <div class="feat-desc">Har bir mavzuni siz tushunguningizcha tushuntiradi. Savollaringizga bir zumda javob beradi.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon" style="background:rgba(16,185,129,0.12);">📝</div>
+      <div class="feat-title">Aqlli Testlar</div>
+      <div class="feat-desc">AI natijangizga qarab qayta o'rgatadi. 90%+ yaxshi, 60-89% o'rtacha, 60% dan past — takrorlash.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon" style="background:rgba(139,92,246,0.12);">🎯</div>
+      <div class="feat-title">Karyera Tavsiyasi</div>
+      <div class="feat-desc">O'zlashtirish natijalaringizga qarab eng mos kasb yo'nalishlari tavsiya qilinadi.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon" style="background:rgba(245,158,11,0.12);">📊</div>
+      <div class="feat-title">Progress Tahlili</div>
+      <div class="feat-desc">Har bir fan bo'yicha batafsil statistika. Zaif va kuchli tomonlarni aniq ko'rasiz.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon" style="background:rgba(6,182,212,0.12);">📚</div>
+      <div class="feat-title">10 ta Fan</div>
+      <div class="feat-desc">Matematika, Fizika, Kimyo, Biologiya, Dasturlash, Ona tili, Ingliz, Tarix, Informatika, Iqtisodiyot.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon" style="background:rgba(236,72,153,0.12);">🔥</div>
+      <div class="feat-title">Streak Tizimi</div>
+      <div class="feat-desc">Har kuni o'qisangiz streak oshadi. Motivatsiya saqlanadi, odatga aylanadi.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SUBJECTS -->
+<section class="subjects-section">
+  <div class="section-label">Fanlar</div>
+  <h2 class="section-title" style="text-align:center;margin-bottom:24px;">Barcha fanlar mavjud</h2>
+  <div class="subjects-scroll">
+    <div class="subj-chip" onclick="window.location.href='login.html'">📐 Matematika</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">⚡ Fizika</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">🧪 Kimyo</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">🌿 Biologiya</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">💻 Dasturlash</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">📖 Ona tili</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">🌍 Ingliz tili</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">📜 Tarix</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">🖥 Informatika</div>
+    <div class="subj-chip" onclick="window.location.href='login.html'">📊 Iqtisodiyot</div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="section-label">Jarayon</div>
+  <h2 class="section-title">Qanday ishlaydi?</h2>
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-num">1</div>
+      <div class="step-title">Ro'yxatdan o'ting</div>
+      <div class="step-desc">Email bilan kirish, tasdiqlash kodi, rol tanlash.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">2</div>
+      <div class="step-title">Fan tanlang</div>
+      <div class="step-desc">10 ta fandan o'zingizga kerakligini tanlang.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">3</div>
+      <div class="step-title">AI o'rgatadi</div>
+      <div class="step-desc">Har bir mavzuni AI tushuntiradi, savollarga javob beradi.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">4</div>
+      <div class="step-title">Test yeching</div>
+      <div class="step-desc">Bilimingiz tekshiriladi, AI takrorlashtiradi yoki davom ettiradi.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-box">
+    <div style="font-size:48px;margin-bottom:16px;">🧠</div>
+    <h2>Bugunoq boshlang!</h2>
+    <p>O'qishingizni AI bilan yangi darajaga olib chiqing. Bepul, qulay, samarali.</p>
+    <a href="login.html" class="btn-big primary" style="display:inline-flex;margin:0 auto;">
+      🚀 Hoziroq Boshlash
+    </a>
+  </div>
+</section>
+
+<footer>
+  <div>🧠 Smart Study & Career Advisor © 2024</div>
+  <div>AI yordamida o'qish tizimi</div>
+</footer>
+</body>
+</html>

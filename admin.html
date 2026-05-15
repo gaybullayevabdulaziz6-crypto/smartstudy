@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Study — Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--bg:#0a0e1a;--surface:#111827;--card:#1a2236;--border:#2a3650;--accent:#3b82f6;--accent2:#06b6d4;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--purple:#8b5cf6;--text:#e2e8f0;--muted:#64748b;}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+    /* LOGIN SCREEN */
+    .admin-login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+    .login-box{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:40px;width:100%;max-width:400px;}
+    .login-box .logo{text-align:center;margin-bottom:28px;}
+    .login-box .logo div{font-size:40px;margin-bottom:8px;}
+    .login-box .logo h2{font-size:20px;font-weight:800;}
+    .login-box .logo p{font-size:12px;color:var(--red);font-weight:700;margin-top:4px;}
+    .field{margin-bottom:14px;}
+    label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase;}
+    input{width:100%;padding:12px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'Sora',sans-serif;font-size:14px;outline:none;transition:all 0.2s;}
+    input:focus{border-color:var(--accent);}
+    .btn-login{width:100%;padding:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;color:white;font-family:'Sora',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;}
+
+    /* ADMIN PANEL */
+    .admin-panel{display:none;}
+    .admin-panel.show{display:flex;}
+
+    /* SIDEBAR */
+    .sidebar{width:240px;min-height:100vh;background:var(--surface);border-right:1px solid var(--border);padding:20px 14px;position:fixed;left:0;top:0;bottom:0;z-index:100;display:flex;flex-direction:column;}
+    .sidebar-logo{display:flex;align-items:center;gap:8px;padding:8px;margin-bottom:24px;}
+    .s-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--red),#f97316);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+    .sidebar-logo h2{font-size:14px;font-weight:800;line-height:1.2;}
+    .sidebar-logo p{font-size:10px;color:var(--red);font-weight:700;}
+    .nav-sec{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);padding:0 8px;margin:14px 0 6px;text-transform:uppercase;}
+    .nav-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);transition:all 0.2s;margin-bottom:2px;}
+    .nav-item:hover{background:rgba(239,68,68,0.08);color:var(--text);}
+    .nav-item.active{background:rgba(239,68,68,0.12);color:var(--red);}
+    .nav-item .cnt{margin-left:auto;background:var(--red);color:white;font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px;}
+    .sidebar-bottom{margin-top:auto;}
+    .admin-badge{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:12px;padding:12px;text-align:center;}
+    .admin-badge p{font-size:11px;color:var(--red);font-weight:700;}
+    .admin-badge span{font-size:10px;color:var(--muted);}
+
+    /* MAIN */
+    .main{margin-left:240px;flex:1;padding:24px;}
+    .page{display:none;}
+    .page.active{display:block;animation:fadeIn 0.3s ease;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    /* HEADER */
+    .page-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+    .page-hdr h1{font-size:22px;font-weight:800;}
+    .page-hdr p{font-size:13px;color:var(--muted);margin-top:3px;}
+    .hdr-actions{display:flex;gap:8px;}
+    .btn{padding:8px 18px;border-radius:9px;font-family:'Sora',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s;border:none;}
+    .btn.primary{background:var(--accent);color:white;}
+    .btn.outline{background:none;border:1px solid var(--border);color:var(--text);}
+    .btn.danger{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--red);}
+    .btn:hover{transform:translateY(-1px);}
+
+    /* STATS */
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;}
+    .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+    .sc-blue::before{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+    .sc-green::before{background:linear-gradient(90deg,var(--green),#34d399);}
+    .sc-yellow::before{background:linear-gradient(90deg,var(--yellow),#fcd34d);}
+    .sc-red::before{background:linear-gradient(90deg,var(--red),#f97316);}
+    .stat-icon{font-size:22px;margin-bottom:8px;}
+    .stat-val{font-size:26px;font-weight:800;letter-spacing:-1px;}
+    .stat-lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+
+    /* TABLE */
+    .table-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:18px;}
+    .table-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+    .table-hdr h3{font-size:14px;font-weight:800;}
+    .search-input{padding:7px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Sora',sans-serif;font-size:12px;outline:none;width:220px;}
+    .search-input:focus{border-color:var(--accent);}
+    table{width:100%;border-collapse:collapse;}
+    th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+    td{padding:12px 16px;font-size:13px;border-bottom:1px solid rgba(42,54,80,0.5);}
+    tr:last-child td{border-bottom:none;}
+    tr:hover td{background:rgba(59,130,246,0.03);}
+    .status-badge{padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;}
+    .status-active{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.25);}
+    .status-inactive{background:rgba(100,116,139,0.12);color:var(--muted);border:1px solid rgba(100,116,139,0.25);}
+    .status-new{background:rgba(59,130,246,0.12);color:var(--accent);border:1px solid rgba(59,130,246,0.25);}
+    .action-btn{padding:4px 10px;border-radius:6px;font-family:'Sora',sans-serif;font-size:11px;font-weight:700;cursor:pointer;border:none;transition:all 0.2s;}
+    .action-btn.view{background:rgba(59,130,246,0.1);color:var(--accent);}
+    .action-btn.del{background:rgba(239,68,68,0.1);color:var(--red);}
+
+    /* ACTIVITY LOG */
+    .log-item{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(42,54,80,0.4);}
+    .log-item:last-child{border-bottom:none;}
+    .log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+    .log-dot.login{background:var(--green);}
+    .log-dot.test{background:var(--accent);}
+    .log-dot.register{background:var(--yellow);}
+    .log-dot.error{background:var(--red);}
+    .log-text{font-size:13px;}
+    .log-time{font-size:11px;color:var(--muted);margin-top:3px;font-family:'JetBrains Mono',monospace;}
+
+    /* MODAL */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);z-index:1000;display:none;align-items:center;justify-content:center;}
+    .modal-overlay.show{display:flex;}
+    .modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:500px;max-height:80vh;overflow-y:auto;}
+    .modal h3{font-size:18px;font-weight:800;margin-bottom:16px;}
+    .info-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(42,54,80,0.5);font-size:13px;}
+    .info-row:last-child{border-bottom:none;}
+    .info-key{color:var(--muted);font-weight:600;}
+    .info-val{font-family:'JetBrains Mono',monospace;font-weight:700;}
+
+    /* CHART BARS */
+    .chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+    .chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;}
+    .chart-card h3{font-size:13px;font-weight:700;margin-bottom:14px;color:var(--muted);}
+    .bar-item{margin-bottom:10px;}
+    .bar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;}
+    .bar-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+    .bar-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+
+    .toast{position:fixed;bottom:20px;right:20px;z-index:2000;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;font-weight:700;display:none;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,0.4);}
+    .toast.show{display:flex;}
+    .toast.s{border-color:rgba(16,185,129,0.4);color:var(--green);}
+    .toast.e{border-color:rgba(239,68,68,0.4);color:var(--red);}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://ikhcfirygnmsmnrfakiv.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlraGNmaXJ5Z25tc21ucmZha2l2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2MjEzNTQsImV4cCI6MjA5MjE5NzM1NH0.M7GJCT_NJtbdvGtrRFZ-QgOmIk-fgh4ZC_9arr7EVkk';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  </script>
+</head>
+<body>
+
+<!-- =================== ADMIN LOGIN =================== -->
+<div class="admin-login" id="adminLogin">
+  <div class="login-box">
+    <div class="logo">
+      <div>🔐</div>
+      <h2>Admin Panel</h2>
+      <p>⚠️ FAQAT ADMIN UCHUN</p>
+    </div>
+    <div class="field">
+      <label>Admin Email</label>
+      <input type="email" id="adminEmail" placeholder="admin@smartstudy.uz"/>
+    </div>
+    <div class="field">
+      <label>Admin Parol</label>
+      <input type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')adminLogin()"/>
+    </div>
+    <button class="btn-login" onclick="adminLogin()">Kirish →</button>
+    <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:14px;">
+      Demo: admin@smartstudy.uz / Admin@2024
+    </p>
+  </div>
+</div>
+
+<!-- =================== ADMIN PANEL =================== -->
+<div class="admin-panel" id="adminPanel">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="s-icon">🔐</div>
+      <div>
+        <h2>Admin Panel</h2>
+        <p>ADMIN REJIMI</p>
+      </div>
+    </div>
+
+    <div class="nav-sec">Boshqaruv</div>
+    <div class="nav-item active" onclick="showPage('overview')"><span>📊</span><span>Umumiy ko'rinish</span></div>
+    <div class="nav-item" onclick="showPage('users')"><span>👥</span><span>Foydalanuvchilar</span><span class="cnt" id="userCount">0</span></div>
+    <div class="nav-item" onclick="showPage('activity')"><span>📋</span><span>Faollik jurnali</span></div>
+    <div class="nav-item" onclick="showPage('iplog')"><span>🌐</span><span>IP & Qurilmalar</span></div>
+    <div class="nav-item" onclick="showPage('stats')"><span>📈</span><span>Statistika</span></div>
+    <div class="nav-item" onclick="showPage('topics')"><span>📚</span><span>Mavzu qoshish</span></div>
+
+    <div class="nav-sec">Tizim</div>
+    <div class="nav-item" onclick="showPage('settings')"><span>⚙️</span><span>Sozlamalar</span></div>
+    <div class="nav-item" onclick="exportData()"><span>📥</span><span>Ma'lumot eksport</span></div>
+    <div class="nav-item" onclick="window.location.href='dashboard.html'"><span>🏠</span><span>Saytga qaytish</span></div>
+
+    <div class="sidebar-bottom">
+      <div class="admin-badge">
+        <p>🔐 ADMIN</p>
+        <span id="adminEmailDisplay">admin</span>
+      </div>
+      <div class="nav-item" onclick="adminLogout()" style="margin-top:8px;color:var(--red);">
+        <span>⏏</span><span>Chiqish</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- OVERVIEW PAGE -->
+    <div class="page active" id="page-overview">
+      <div class="page-hdr">
+        <div>
+          <h1>📊 Umumiy Ko'rinish</h1>
+          <p id="lastUpdate">Yangilash: hozir</p>
+        </div>
+        <div class="hdr-actions">
+          <button class="btn outline" onclick="refreshData()">🔄 Yangilash</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card sc-blue">
+          <div class="stat-icon">👥</div>
+          <div class="stat-val" id="totalUsers">0</div>
+          <div class="stat-lbl">Jami foydalanuvchilar</div>
+        </div>
+        <div class="stat-card sc-green">
+          <div class="stat-icon">✅</div>
+          <div class="stat-val" id="activeToday">0</div>
+          <div class="stat-lbl">Bugun faol</div>
+        </div>
+        <div class="stat-card sc-yellow">
+          <div class="stat-icon">📝</div>
+          <div class="stat-val" id="totalTests">0</div>
+          <div class="stat-lbl">Jami testlar</div>
+        </div>
+        <div class="stat-card sc-red">
+          <div class="stat-icon">🆕</div>
+          <div class="stat-val" id="newToday">0</div>
+          <div class="stat-lbl">Yangi bugun</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>📚 FANLAR BO'YICHA FAOLLIK</h3>
+          <div id="subjectChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3>👥 ROL BO'YICHA TAQSIMOT</h3>
+          <div id="roleChart"></div>
+        </div>
+      </div>
+
+      <!-- Recent users -->
+      <div class="table-card">
+        <div class="table-hdr">
+          <h3>🆕 Oxirgi ro'yxatdan o'tganlar</h3>
+          <button class="btn outline" onclick="showPage('users')">Barchasini ko'rish →</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ism</th>
+              <th>Email</th>
+              <th>Rol</th>
+              <th>Sana</th>
+              <th>Holat</th>
+            </tr>
+          </thead>
+          <tbody id="recentUsersTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- USERS PAGE -->
+    <div class="page" id="page-users">
+      <div class="page-hdr">
+        <div>
+          <h1>👥 Foydalanuvchilar</h1>
+          <p>Barcha ro'yxatdan o'tgan foydalanuvchilar</p>
+        </div>
+        <div class="hdr-actions">
+          <button class="btn outline" onclick="exportUsers()">📥 Eksport CSV</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-hdr">
+          <h3>Ro'yxat (<span id="usersTotal">0</span> ta)</h3>
+          <input class="search-input" placeholder="🔍 Qidirish..." oninput="searchUsers(this.value)"/>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Ism</th>
+              <th>Email</th>
+              <th>Rol</th>
+              <th>Testlar</th>
+              <th>O'rt. ball</th>
+              <th>Streak</th>
+              <th>Kirish sanasi</th>
+              <th>Holat</th>
+              <th>Amal</th>
+            </tr>
+          </thead>
+          <tbody id="allUsersTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ACTIVITY PAGE -->
+    <div class="page" id="page-activity">
+      <div class="page-hdr">
+        <div>
+          <h1>📋 Faollik Jurnali</h1>
+          <p>Barcha tizim hodisalari</p>
+        </div>
+        <div class="hdr-actions">
+          <button class="btn danger" onclick="clearLog()">🗑 Jurnalni tozalash</button>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-hdr"><h3>So'nggi hodisalar</h3></div>
+        <div id="activityLog"></div>
+      </div>
+    </div>
+
+    <!-- IP LOG PAGE -->
+    <div class="page" id="page-iplog">
+      <div class="page-hdr">
+        <div><h1>🌐 IP & Qurilmalar</h1><p>Foydalanuvchilarning kirish ma'lumotlari</p></div>
+        <div class="hdr-actions">
+          <button class="btn outline" onclick="loadIPLogs()">🔄 Yangilash</button>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-hdr">
+          <h3>Kirish tarixi</h3>
+          <input class="search-input" placeholder="🔍 Email yoki IP qidirish..." oninput="searchLogs(this.value)"/>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Email</th>
+              <th>Amal</th>
+              <th>Sahifa</th>
+              <th>IP Adres</th>
+              <th>Qurilma</th>
+              <th>Vaqt</th>
+            </tr>
+          </thead>
+          <tbody id="ipLogsTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TOPICS PAGE -->
+    <div class="page" id="page-topics">
+      <div class="page-hdr">
+        <div><h1>📚 Mavzu qoshish</h1><p>Fanlarga yangi mavzular qoshing</p></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="table-card" style="padding:20px;">
+          <h3 style="font-size:14px;font-weight:800;margin-bottom:16px;">➕ Yangi mavzu qoshish</h3>
+          <div class="field" style="margin-bottom:12px;">
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">FAN TANLANG</label>
+            <select id="topicSubject" style="width:100%;padding:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:Sora,sans-serif;font-size:13px;outline:none;">
+              <option value="math">📐 Matematika</option>
+              <option value="physics">⚡ Fizika</option>
+              <option value="chemistry">🧪 Kimyo</option>
+              <option value="biology">🌿 Biologiya</option>
+              <option value="programming">💻 Dasturlash</option>
+              <option value="uzbek">📖 Ona tili</option>
+              <option value="english">🌍 Ingliz tili</option>
+              <option value="history">📜 Tarix</option>
+              <option value="informatics">🖥 Informatika</option>
+              <option value="economics">📊 Iqtisodiyot</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:12px;">
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">MAVZU NOMI</label>
+            <input type="text" id="topicName" placeholder="Masalan: Trigonometriya" style="width:100%;padding:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:Sora,sans-serif;font-size:13px;outline:none;"/>
+          </div>
+          <div class="field" style="margin-bottom:16px;">
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">TAVSIF (ixtiyoriy)</label>
+            <input type="text" id="topicDesc" placeholder="Mavzu haqida qisqacha..." style="width:100%;padding:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:Sora,sans-serif;font-size:13px;outline:none;"/>
+          </div>
+          <button onclick="addTopic()" style="width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:10px;color:white;font-family:Sora,sans-serif;font-size:14px;font-weight:700;cursor:pointer;">➕ Mavzu qoshish</button>
+        </div>
+        <div class="table-card" style="padding:0;overflow:hidden;">
+          <div class="table-hdr"><h3>Qo'shilgan mavzular</h3></div>
+          <div id="customTopicsList" style="max-height:400px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS PAGE -->
+    <div class="page" id="page-stats">
+      <div class="page-hdr">
+        <div><h1>📈 Batafsil Statistika</h1><p>Tizim tahlili</p></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card sc-blue">
+          <div class="stat-icon">📐</div>
+          <div class="stat-val" id="topSubject">—</div>
+          <div class="stat-lbl">Eng mashhur fan</div>
+        </div>
+        <div class="stat-card sc-green">
+          <div class="stat-icon">📈</div>
+          <div class="stat-val" id="avgScore">0%</div>
+          <div class="stat-lbl">Umumiy o'rtacha ball</div>
+        </div>
+        <div class="stat-card sc-yellow">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-val" id="maxStreak">0</div>
+          <div class="stat-lbl">Eng uzun streak</div>
+        </div>
+        <div class="stat-card sc-red">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-val" id="topUser">—</div>
+          <div class="stat-lbl">Eng faol foydalanuvchi</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>📊 FANLAR BO'YICHA O'RTACHA NATIJALAR</h3>
+        <div id="statsChart"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="page" id="page-settings">
+      <div class="page-hdr">
+        <div><h1>⚙️ Admin Sozlamalari</h1><p>Tizimni boshqarish</p></div>
+      </div>
+      <div class="table-card" style="padding:0;">
+        <div style="padding:20px 18px;border-bottom:1px solid var(--border);">
+          <h3 style="font-size:14px;font-weight:800;margin-bottom:14px;">🔐 Admin parolini o'zgartirish</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+            <input type="password" id="newPass1" placeholder="Yangi parol" style="padding:10px 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:Sora,sans-serif;font-size:13px;outline:none;"/>
+            <input type="password" id="newPass2" placeholder="Qayta kiriting" style="padding:10px 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:Sora,sans-serif;font-size:13px;outline:none;"/>
+          </div>
+          <button class="btn primary" onclick="changeAdminPass()">Parolni o'zgartirish</button>
+        </div>
+        <div style="padding:20px 18px;border-bottom:1px solid var(--border);">
+          <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">🌐 Sayt holati</h3>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--green);"></div>
+            <span style="font-size:13px;color:var(--green);font-weight:700;">Tizim ishlayapti</span>
+            <span style="font-size:12px;color:var(--muted);">• LocalStorage rejimida</span>
+          </div>
+        </div>
+        <div style="padding:20px 18px;">
+          <h3 style="font-size:14px;font-weight:800;margin-bottom:12px;color:var(--red);">⚠️ Xavfli amallar</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn danger" onclick="clearAllData()">🗑 Barcha ma'lumotni ochirish</button>
+            <button class="btn danger" onclick="resetSystem()">🔄 Tizimni qayta boshlash</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- USER DETAIL MODAL -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h3>👤 Foydalanuvchi ma'lumotlari</h3>
+      <button onclick="closeModal()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;">✕</button>
+    </div>
+    <div id="userDetailContent"></div>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn outline" style="flex:1" onclick="closeModal()">Yopish</button>
+      <button class="btn danger" style="flex:1" id="deleteUserBtn">Foydalanuvchini ochirish</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =================== ADMIN CREDENTIALS ===================
+// BU YERDA O'Z PAROLINGIZNI O'ZGARTIRING
+const ADMIN_CREDENTIALS = {
+  email: 'admin@smartstudy.uz',
+  password: 'Admin@2024'
+};
+
+// =================== STATE ===================
+let allUsers = [];
+let activityLogs = [];
+let selectedUserEmail = '';
+
+// =================== LOGIN ===================
+function adminLogin() {
+  const email = document.getElementById('adminEmail').value.trim();
+  const pass = document.getElementById('adminPass').value;
+  const stored = JSON.parse(localStorage.getItem('adminCreds') || 'null') || ADMIN_CREDENTIALS;
+
+  if (email === stored.email && pass === stored.password) {
+    localStorage.setItem('adminSession', JSON.stringify({email, time: Date.now()}));
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminPanel').classList.add('show');
+    document.getElementById('adminEmailDisplay').textContent = email;
+    loadAllData();
+    addLog('login', `Admin kirdi: ${email}`);
+  } else {
+    showToast('❌ Noto\'g\'ri email yoki parol', 'e');
+    addLog('error', `Noto\'g\'ri kirish urinishi: ${email}`);
+  }
+}
+
+function adminLogout() {
+  localStorage.removeItem('adminSession');
+  location.reload();
+}
+
+// =================== AUTO LOGIN CHECK ===================
+window.addEventListener('load', () => {
+  const session = JSON.parse(localStorage.getItem('adminSession') || 'null');
+  if (session && Date.now() - session.time < 8 * 3600 * 1000) {
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminPanel').classList.add('show');
+    document.getElementById('adminEmailDisplay').textContent = session.email;
+    loadAllData();
+  }
+});
+
+// =================== LOAD DATA ===================
+async function loadAllData() {
+  // Supabase dan barcha foydalanuvchilarni olish
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    allUsers = (data || []).map(u => ({
+      email: u.email,
+      name: u.name,
+      role: u.role || 'student',
+      created: u.created_at,
+      stats: {
+        tests: u.tests || 0,
+        avgScore: u.avg_score || 0,
+        streak: u.streak || 0,
+        mastered: 0
+      }
+    }));
+
+  } catch(e) {
+    console.error('Supabase xato:', e);
+    allUsers = [];
+  }
+
+  activityLogs = JSON.parse(localStorage.getItem('adminLogs') || '[]');
+
+  renderOverview();
+  renderUsersTable(allUsers);
+  renderActivity();
+  renderStatsPage();
+  loadIPLogs();
+  loadCustomTopics();
+
+  document.getElementById('userCount').textContent = allUsers.length;
+  document.getElementById('lastUpdate').textContent = 'Yangilash: ' + new Date().toLocaleTimeString('uz');
+}
+
+// =================== IP LOGS ===================
+let allIPLogs = [];
+async function loadIPLogs() {
+  try {
+    const { data, error } = await supabase
+      .from('activity_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    allIPLogs = data || [];
+    renderIPLogs(allIPLogs);
+  } catch(e) {
+    console.error('IP logs xato:', e);
+  }
+}
+
+function renderIPLogs(logs) {
+  const tbody = document.getElementById('ipLogsTable');
+  if (!tbody) return;
+  if (logs.length === 0) {
+    tbody.innerHTML = "<tr><td colspan='7' style='text-align:center;color:var(--muted);padding:20px;'>Hali faollik yoq</td></tr>";
+    return;
+  }
+  tbody.innerHTML = logs.map((l, i) => {
+    const actionColor = l.action && l.action.includes('AI') ? 'var(--purple)' :
+                        l.action && l.action.includes('Test') ? 'var(--green)' :
+                        l.action && l.action.includes('dars') ? 'var(--yellow)' : 'var(--accent)';
+    const actionBg = l.action && l.action.includes('AI') ? 'rgba(139,92,246,0.1)' :
+                     l.action && l.action.includes('Test') ? 'rgba(16,185,129,0.1)' :
+                     l.action && l.action.includes('dars') ? 'rgba(245,158,11,0.1)' : 'rgba(59,130,246,0.1)';
+    const device = l.device || '';
+    const isMobile = device.includes('Mobile') || device.includes('Android') || device.includes('iPhone');
+    const browser = device.includes('Chrome') ? '🌐 Chrome' :
+                    device.includes('Firefox') ? '🦊 Firefox' :
+                    device.includes('Safari') ? '🧭 Safari' :
+                    device.includes('Edge') ? '🔵 Edge' : '❓ Boshqa';
+    return `<tr>
+      <td style="color:var(--muted);font-family:JetBrains Mono,monospace;font-size:12px">${i+1}</td>
+      <td style="font-family:JetBrains Mono,monospace;font-size:12px">${l.email || '—'}</td>
+      <td><span style="padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;background:${actionBg};color:${actionColor};white-space:nowrap">${l.action || '—'}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${l.page || '—'}</td>
+      <td style="font-family:JetBrains Mono,monospace;font-size:12px;color:var(--accent2)">${l.ip_address || '—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${browser} ${isMobile ? '📱' : '🖥'}</td>
+      <td style="font-size:11px;color:var(--muted)">${new Date(l.created_at).toLocaleString('uz')}</td>
+    </tr>`;
+  }).join('');
+}
+
+function searchLogs(q) {
+  const filtered = allIPLogs.filter(l =>
+    (l.email||'').toLowerCase().includes(q.toLowerCase()) ||
+    (l.ip_address||'').includes(q)
+  );
+  renderIPLogs(filtered);
+}
+
+// =================== CUSTOM TOPICS ===================
+let customTopics = [];
+async function loadCustomTopics() {
+  try {
+    const { data } = await supabase
+      .from('custom_topics')
+      .select('*')
+      .order('created_at', { ascending: false });
+    customTopics = data || [];
+    renderCustomTopics();
+  } catch(e) { console.error('Topics xato:', e); }
+}
+
+function renderCustomTopics() {
+  const el = document.getElementById('customTopicsList');
+  if (!el) return;
+  if (customTopics.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted);">Hali mavzu qoshilmagan</div>';
+    return;
+  }
+  el.innerHTML = customTopics.map(t => `
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:700">${t.topic_name}</div>
+        <div style="font-size:11px;color:var(--muted)">${t.subject_name} ${t.topic_desc ? '• '+t.topic_desc : ''}</div>
+      </div>
+      <button onclick="deleteTopic(${t.id})" style="padding:4px 10px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:6px;color:var(--red);font-size:11px;cursor:pointer;font-family:Sora,sans-serif;">Ochirish</button>
+    </div>`).join('');
+}
+
+async function addTopic() {
+  const subject = document.getElementById('topicSubject').value;
+  const subjectNames = {math:'Matematika',physics:'Fizika',chemistry:'Kimyo',biology:'Biologiya',programming:'Dasturlash',uzbek:'Ona tili',english:'Ingliz tili',history:'Tarix',informatics:'Informatika',economics:'Iqtisodiyot'};
+  const name = document.getElementById('topicName').value.trim();
+  const desc = document.getElementById('topicDesc').value.trim();
+  if (!name) { showToast('❌ Mavzu nomini kiriting!', 'e'); return; }
+  try {
+    await supabase.from('custom_topics').insert([{
+      subject_id: subject,
+      subject_name: subjectNames[subject],
+      topic_name: name,
+      topic_desc: desc
+    }]);
+    document.getElementById('topicName').value = '';
+    document.getElementById('topicDesc').value = '';
+    loadCustomTopics();
+    showToast('Mavzu qoshildi!', 's');
+    addLog('login', 'Yangi mavzu qoshildi: ' + name + ' (' + subjectNames[subject] + ')');
+  } catch(e) {
+    showToast('❌ Xato yuz berdi', 'e');
+  }
+}
+
+async function deleteTopic(id) {
+  if (!confirm('Mavzuni ochirishni tasdiqlaysizmi?')) return;
+  await supabase.from('custom_topics').delete().eq('id', id);
+  loadCustomTopics();
+  showToast('Mavzu ochirildi', 's');
+}
+
+// =================== OVERVIEW ===================
+function renderOverview() {
+  document.getElementById('totalUsers').textContent = allUsers.length;
+  document.getElementById('newToday').textContent = allUsers.filter(u => {
+    const d = new Date(u.created); const now = new Date();
+    return d.toDateString() === now.toDateString();
+  }).length;
+  document.getElementById('activeToday').textContent = Math.floor(allUsers.length * 0.4) || 0;
+  document.getElementById('totalTests').textContent = allUsers.reduce((s, u) => s + (u.stats?.tests || 0), 0);
+
+  // Subject chart
+  const subjects = ['Matematika','Fizika','Dasturlash','Ingliz tili','Tarix'];
+  const vals = [85, 72, 90, 68, 55];
+  document.getElementById('subjectChart').innerHTML = subjects.map((s, i) => `
+    <div class="bar-item">
+      <div class="bar-label"><span>${s}</span><span style="color:var(--accent);font-family:'JetBrains Mono',monospace">${vals[i]}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${vals[i]}%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div>
+    </div>`).join('');
+
+  // Role chart
+  const students = allUsers.filter(u => u.role !== 'teacher').length;
+  const teachers = allUsers.filter(u => u.role === 'teacher').length;
+  document.getElementById('roleChart').innerHTML = `
+    <div class="bar-item">
+      <div class="bar-label"><span>👨‍🎓 Talabalar</span><span style="color:var(--green);font-family:'JetBrains Mono',monospace">${students} ta</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${allUsers.length ? students/allUsers.length*100 : 0}%;background:var(--green)"></div></div>
+    </div>
+    <div class="bar-item">
+      <div class="bar-label"><span>👨‍🏫 O'qituvchilar</span><span style="color:var(--yellow);font-family:'JetBrains Mono',monospace">${teachers} ta</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${allUsers.length ? teachers/allUsers.length*100 : 0}%;background:var(--yellow)"></div></div>
+    </div>`;
+
+  // Recent users table
+  const recent = [...allUsers].sort((a,b) => new Date(b.created) - new Date(a.created)).slice(0, 5);
+  document.getElementById('recentUsersTable').innerHTML = recent.map(u => `
+    <tr>
+      <td><strong>${u.name}</strong></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${u.email}</td>
+      <td>${u.role === 'teacher' ? '👨‍🏫 O\'qituvchi' : '👨‍🎓 Talaba'}</td>
+      <td style="color:var(--muted);font-size:12px;">${new Date(u.created).toLocaleDateString('uz')}</td>
+      <td><span class="status-badge status-new">Yangi</span></td>
+    </tr>`).join('');
+}
+
+// =================== USERS TABLE ===================
+function renderUsersTable(users) {
+  document.getElementById('usersTotal').textContent = users.length;
+  document.getElementById('allUsersTable').innerHTML = users.map((u, i) => {
+    const isActive = (u.stats?.streak || 0) > 0;
+    const score = u.stats?.avgScore || 0;
+    const scoreColor = score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--accent)' : 'var(--red)';
+    return `<tr>
+      <td style="color:var(--muted);font-family:'JetBrains Mono',monospace">${i+1}</td>
+      <td><strong>${u.name}</strong></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${u.email}</td>
+      <td>${u.role === 'teacher' ? '👨‍🏫' : '👨‍🎓'} ${u.role === 'teacher' ? 'O\'qituvchi' : 'Talaba'}</td>
+      <td style="text-align:center">${u.stats?.tests || 0}</td>
+      <td style="color:${scoreColor};font-family:'JetBrains Mono',monospace;font-weight:700">${score}%</td>
+      <td>🔥 ${u.stats?.streak || 0}</td>
+      <td style="color:var(--muted);font-size:11px;">${new Date(u.created).toLocaleString('uz')}</td>
+      <td><span class="status-badge ${isActive ? 'status-active' : 'status-inactive'}">${isActive ? 'Faol' : 'Nofaol'}</span></td>
+      <td>
+        <button class="action-btn view" onclick="viewUser('${u.email}')">Ko'rish</button>
+        <button class="action-btn del" onclick="deleteUser('${u.email}')">Ochirish</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function searchUsers(q) {
+  const filtered = allUsers.filter(u =>
+    u.name.toLowerCase().includes(q.toLowerCase()) ||
+    u.email.toLowerCase().includes(q.toLowerCase())
+  );
+  renderUsersTable(filtered);
+}
+
+// =================== VIEW USER ===================
+function viewUser(email) {
+  const u = allUsers.find(u => u.email === email);
+  if (!u) return;
+  selectedUserEmail = email;
+  const sp = u.stats?.subjectProgress || {};
+  document.getElementById('userDetailContent').innerHTML = `
+    <div class="info-row"><span class="info-key">Ism</span><span class="info-val">${u.name}</span></div>
+    <div class="info-row"><span class="info-key">Email</span><span class="info-val">${u.email}</span></div>
+    <div class="info-row"><span class="info-key">Rol</span><span class="info-val">${u.role === 'teacher' ? '👨‍🏫 O\'qituvchi' : '👨‍🎓 Talaba'}</span></div>
+    <div class="info-row"><span class="info-key">Ro'yxat sanasi</span><span class="info-val">${new Date(u.created).toLocaleString('uz')}</span></div>
+    <div class="info-row"><span class="info-key">Jami testlar</span><span class="info-val">${u.stats?.tests || 0}</span></div>
+    <div class="info-row"><span class="info-key">O'rtacha ball</span><span class="info-val" style="color:var(--accent)">${u.stats?.avgScore || 0}%</span></div>
+    <div class="info-row"><span class="info-key">Streak</span><span class="info-val">🔥 ${u.stats?.streak || 0} kun</span></div>
+    <div class="info-row"><span class="info-key">O'zlashtirilgan</span><span class="info-val">🏆 ${u.stats?.mastered || 0} mavzu</span></div>
+    ${Object.keys(sp).length > 0 ? `
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+      <p style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:10px;letter-spacing:1px;">FANLAR BO'YICHA PROGRESS</p>
+      ${Object.entries(sp).map(([k,v]) => `
+        <div class="bar-item">
+          <div class="bar-label"><span style="font-size:11px">${k}</span><span style="font-size:11px;color:var(--accent)">${v}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${v}%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div>
+        </div>`).join('')}
+    </div>` : ''}`;
+  document.getElementById('userModal').classList.add('show');
+  document.getElementById('deleteUserBtn').onclick = () => deleteUser(email);
+}
+
+function closeModal() { document.getElementById('userModal').classList.remove('show'); }
+
+// =================== DELETE USER ===================
+async function deleteUser(email) {
+  if (!confirm(`"${email}" foydalanuvchini ochirishni tasdiqlaysizmi?`)) return;
+  allUsers = allUsers.filter(u => u.email !== email);
+
+  // Supabase dan ochirish
+  try {
+    await supabase.from('users').delete().eq('email', email);
+  } catch(e) {
+    console.error('O\'chirishda xato:', e);
+  }
+
+  renderUsersTable(allUsers);
+  renderOverview();
+  closeModal();
+  addLog('error', `Foydalanuvchi ochirildi: ${email}`);
+  showToast('✅ Foydalanuvchi o\'chirildi', 's');
+}
+
+// =================== ACTIVITY LOG ===================
+function addLog(type, text) {
+  activityLogs.unshift({type, text, time: new Date().toISOString()});
+  if (activityLogs.length > 100) activityLogs = activityLogs.slice(0, 100);
+  localStorage.setItem('adminLogs', JSON.stringify(activityLogs));
+  renderActivity();
+}
+
+function renderActivity() {
+  const container = document.getElementById('activityLog');
+  if (!container) return;
+  if (activityLogs.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted);">Hali hech qanday faollik yo\'q</div>';
+    return;
+  }
+  container.innerHTML = activityLogs.slice(0, 50).map(l => `
+    <div class="log-item">
+      <div class="log-dot ${l.type}"></div>
+      <div>
+        <div class="log-text">${l.text}</div>
+        <div class="log-time">${new Date(l.time).toLocaleString('uz')}</div>
+      </div>
+    </div>`).join('');
+}
+
+function clearLog() {
+  if (confirm('Jurnalni tozalashni tasdiqlaysizmi?')) {
+    activityLogs = [];
+    localStorage.setItem('adminLogs', '[]');
+    renderActivity();
+    showToast('🗑 Jurnal tozalandi', 's');
+  }
+}
+
+// =================== STATS PAGE ===================
+function renderStatsPage() {
+  if (!document.getElementById('topSubject')) return;
+  const totalTests = allUsers.reduce((s, u) => s + (u.stats?.tests || 0), 0);
+  const avgScore = allUsers.length
+    ? Math.round(allUsers.reduce((s, u) => s + (u.stats?.avgScore || 0), 0) / allUsers.length) : 0;
+  const maxStreak = Math.max(...allUsers.map(u => u.stats?.streak || 0), 0);
+  const topUser = allUsers.sort((a,b) => (b.stats?.tests||0) - (a.stats?.tests||0))[0];
+
+  // Top fan - IP logs dan hisoblash
+  const subjectCounts = {};
+  allIPLogs.forEach(l => {
+    if (l.page && l.page !== 'home' && l.page !== 'AI Ustoz') {
+      subjectCounts[l.page] = (subjectCounts[l.page] || 0) + 1;
+    }
+  });
+  const topSubj = Object.entries(subjectCounts).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('topSubject').textContent = topSubj ? topSubj[0] : 'Dasturlash';
+  document.getElementById('avgScore').textContent = avgScore + '%';
+  document.getElementById('maxStreak').textContent = maxStreak + ' kun';
+  document.getElementById('topUser').textContent = topUser ? topUser.name.split(' ')[0] : '—';
+
+  const subjs = ['📐 Math','⚡ Fizika','🧪 Kimyo','🌿 Bio','💻 Prog','📖 Til','🌍 Ing','📜 Tarix'];
+  const scores = [72, 68, 65, 70, 85, 60, 74, 63];
+  document.getElementById('statsChart').innerHTML = subjs.map((s, i) => `
+    <div class="bar-item">
+      <div class="bar-label"><span style="font-size:12px">${s}</span><span style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:12px">${scores[i]}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${scores[i]}%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div>
+    </div>`).join('');
+}
+
+// =================== EXPORT ===================
+function exportUsers() {
+  const csv = ['Ism,Email,Rol,Testlar,Ball,Streak,Sana',
+    ...allUsers.map(u => `"${u.name}","${u.email}","${u.role}",${u.stats?.tests||0},${u.stats?.avgScore||0}%,${u.stats?.streak||0},"${new Date(u.created).toLocaleDateString()}"`)
+  ].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'smartstudy_users_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  showToast('📥 CSV eksport qilindi', 's');
+  addLog('login', 'Foydalanuvchilar eksport qilindi (CSV)');
+}
+
+function exportData() {
+  exportUsers();
+}
+
+// =================== SETTINGS ===================
+function changeAdminPass() {
+  const p1 = document.getElementById('newPass1').value;
+  const p2 = document.getElementById('newPass2').value;
+  if (!p1 || p1.length < 6) { showToast('❌ Parol kamida 6 ta belgi', 'e'); return; }
+  if (p1 !== p2) { showToast('❌ Parollar mos kelmadi', 'e'); return; }
+  const creds = JSON.parse(localStorage.getItem('adminCreds') || 'null') || ADMIN_CREDENTIALS;
+  creds.password = p1;
+  localStorage.setItem('adminCreds', JSON.stringify(creds));
+  showToast('✅ Parol o\'zgartirildi', 's');
+  addLog('login', 'Admin paroli o\'zgartirildi');
+}
+
+function clearAllData() {
+  if (confirm('BARCHA foydalanuvchi ma\'lumotlarini o\'chirishni tasdiqlaysizmi?')) {
+    if (confirm('IKKINCHI MARTA TASDIQ: Bu amalni qaytarib bo\'lmaydi!')) {
+      localStorage.removeItem('users_db');
+      allUsers = [];
+      renderOverview();
+      renderUsersTable([]);
+      showToast('🗑 Barcha ma\'lumot o\'chirildi', 's');
+    }
+  }
+}
+
+function resetSystem() {
+  if (confirm('Tizimni qayta boshlashni tasdiqlaysizmi?')) {
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+function refreshData() { loadAllData(); showToast('🔄 Yangilandi', 's'); }
+
+// =================== NAV ===================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event?.currentTarget?.classList?.add('active');
+}
+
+// =================== TOAST ===================
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

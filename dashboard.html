@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Study Advisor — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://ikhcfirygnmsmnrfakiv.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlraGNmaXJ5Z25tc21ucmZha2l2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2MjEzNTQsImV4cCI6MjA5MjE5NzM1NH0.M7GJCT_NJtbdvGtrRFZ-QgOmIk-fgh4ZC_9arr7EVkk';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // IP olish va faollikni yozish
+    async function logActivity(action, page) {
+      try {
+        const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        if (!user.email) return;
+        // IP olish
+        let ip = 'unknown';
+        try {
+          const res = await fetch('https://api.ipify.org?format=json');
+          const data = await res.json();
+          ip = data.ip;
+        } catch(e) {}
+        await supabase.from('activity_logs').insert([{
+          email: user.email,
+          action: action,
+          page: page,
+          ip_address: ip,
+          device: navigator.userAgent
+        }]);
+      } catch(e) {}
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0a0e1a; --surface: #111827; --card: #1a2236;
+      --border: #2a3650; --accent: #3b82f6; --accent2: #06b6d4;
+      --green: #10b981; --red: #ef4444; --yellow: #f59e0b;
+      --purple: #8b5cf6; --text: #e2e8f0; --muted: #64748b;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Sora',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 260px; min-height: 100vh;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 24px 16px;
+      position: fixed; left:0; top:0; bottom:0; z-index:100;
+    }
+    .sidebar-logo { display:flex; align-items:center; gap:10px; padding: 8px; margin-bottom:28px; }
+    .sidebar-logo .icon { 
+      width:40px; height:40px; background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px;
+    }
+    .sidebar-logo h2 { font-size:15px; font-weight:800; line-height:1.2; }
+    .sidebar-logo p { font-size:11px; color:var(--muted); }
+
+    .nav-section { font-size:10px; font-weight:700; letter-spacing:2px; color:var(--muted); padding:0 8px; margin:16px 0 6px; }
+    .nav-item {
+      display:flex; align-items:center; gap:10px; padding:10px 12px;
+      border-radius:10px; cursor:pointer; font-size:13px; font-weight:600;
+      color:var(--muted); transition:all 0.2s; margin-bottom:2px;
+    }
+    .nav-item:hover { background:rgba(59,130,246,0.08); color:var(--text); }
+    .nav-item.active { background:rgba(59,130,246,0.12); color:var(--accent); }
+    .nav-item .badge {
+      margin-left:auto; background:var(--accent); color:white;
+      font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px;
+    }
+
+    .sidebar-bottom { margin-top:auto; }
+    .user-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:14px; padding:14px; display:flex; align-items:center; gap:10px;
+    }
+    .user-avatar {
+      width:38px; height:38px; border-radius:10px;
+      background:linear-gradient(135deg,var(--purple),var(--accent));
+      display:flex; align-items:center; justify-content:center;
+      font-size:16px; font-weight:800; flex-shrink:0;
+    }
+    .user-info { flex:1; min-width:0; }
+    .user-name { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .user-role { font-size:11px; color:var(--muted); }
+    .logout-btn {
+      background:none; border:none; color:var(--muted); cursor:pointer;
+      font-size:16px; transition:color 0.2s;
+    }
+    .logout-btn:hover { color:var(--red); }
+
+    /* MAIN */
+    .main { margin-left:260px; flex:1; padding:28px; max-width:1200px; }
+
+    .page { display:none; }
+    .page.active { display:block; animation:fadeIn 0.3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Header */
+    .page-header { margin-bottom:28px; }
+    .page-header h1 { font-size:26px; font-weight:800; letter-spacing:-0.5px; }
+    .page-header p { color:var(--muted); font-size:14px; margin-top:4px; }
+
+    /* Stats row */
+    .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+    .stat-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:16px; padding:20px; position:relative; overflow:hidden;
+    }
+    .stat-card::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    }
+    .stat-card.blue::before { background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+    .stat-card.green::before { background:linear-gradient(90deg,var(--green),#34d399); }
+    .stat-card.yellow::before { background:linear-gradient(90deg,var(--yellow),#fcd34d); }
+    .stat-card.purple::before { background:linear-gradient(90deg,var(--purple),#a78bfa); }
+    .stat-icon { font-size:24px; margin-bottom:10px; }
+    .stat-value { font-size:28px; font-weight:800; letter-spacing:-1px; }
+    .stat-label { font-size:12px; color:var(--muted); margin-top:2px; }
+    .stat-change { font-size:11px; margin-top:6px; }
+    .stat-change.up { color:var(--green); }
+    .stat-change.down { color:var(--red); }
+
+    /* Search */
+    .search-bar {
+      display:flex; align-items:center; gap:12px;
+      background:var(--card); border:1.5px solid var(--border);
+      border-radius:14px; padding:12px 18px; margin-bottom:24px;
+      transition:all 0.2s;
+    }
+    .search-bar:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,130,246,0.1); }
+    .search-bar input {
+      flex:1; background:none; border:none; outline:none;
+      color:var(--text); font-family:'Sora',sans-serif; font-size:14px;
+    }
+    .search-bar input::placeholder { color:var(--muted); }
+    .search-filters { display:flex; gap:8px; }
+    .filter-btn {
+      padding:6px 14px; border-radius:8px; border:1px solid var(--border);
+      background:none; color:var(--muted); font-family:'Sora',sans-serif;
+      font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s;
+    }
+    .filter-btn:hover, .filter-btn.active { background:var(--accent); border-color:var(--accent); color:white; }
+
+    /* Subjects grid */
+    .subjects-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+    .subject-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:18px; padding:20px; cursor:pointer;
+      transition:all 0.3s; position:relative; overflow:hidden;
+    }
+    .subject-card::before {
+      content:''; position:absolute; top:0; left:0; width:4px; bottom:0; border-radius:4px 0 0 4px;
+    }
+    .subject-card:hover { transform:translateY(-4px); box-shadow:0 12px 32px rgba(0,0,0,0.3); border-color:var(--accent); }
+    .subject-emoji { font-size:32px; margin-bottom:12px; }
+    .subject-name { font-size:15px; font-weight:700; margin-bottom:4px; }
+    .subject-level { font-size:11px; color:var(--muted); margin-bottom:12px; }
+    .subject-progress { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+    .subject-progress-bar { height:100%; border-radius:2px; transition:width 0.5s ease; }
+    .subject-stats { display:flex; justify-content:space-between; margin-top:10px; font-size:11px; color:var(--muted); }
+
+    /* Colors per subject */
+    .s-math::before { background:#3b82f6; }
+    .s-physics::before { background:#8b5cf6; }
+    .s-chem::before { background:#06b6d4; }
+    .s-bio::before { background:#10b981; }
+    .s-prog::before { background:#f59e0b; }
+    .s-lang::before { background:#ec4899; }
+    .s-eng::before { background:#3b82f6; }
+    .s-hist::before { background:#ef4444; }
+    .s-info::before { background:#14b8a6; }
+    .s-econ::before { background:#84cc16; }
+
+    /* AI Chat */
+    .chat-layout { display:grid; grid-template-columns:280px 1fr; gap:20px; height:calc(100vh - 160px); }
+    .chat-sidebar { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:16px; overflow-y:auto; }
+    .chat-sidebar h3 { font-size:13px; font-weight:700; color:var(--muted); margin-bottom:14px; letter-spacing:1px; text-transform:uppercase; }
+    .chat-topic {
+      padding:10px 12px; border-radius:10px; cursor:pointer;
+      font-size:13px; color:var(--muted); transition:all 0.2s; margin-bottom:4px;
+      border:1px solid transparent;
+    }
+    .chat-topic:hover { background:rgba(59,130,246,0.08); color:var(--text); }
+    .chat-topic.active { background:rgba(59,130,246,0.12); color:var(--accent); border-color:rgba(59,130,246,0.2); }
+    .chat-topic .t-icon { margin-right:8px; }
+
+    .chat-main { background:var(--card); border:1px solid var(--border); border-radius:18px; display:flex; flex-direction:column; overflow:hidden; }
+    .chat-header { padding:18px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+    .ai-avatar { width:40px; height:40px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+    .chat-header-info h3 { font-size:15px; font-weight:700; }
+    .chat-header-info p { font-size:12px; color:var(--green); }
+    .chat-actions { margin-left:auto; display:flex; gap:8px; }
+    .chat-action-btn {
+      padding:7px 14px; border-radius:8px; border:1px solid var(--border);
+      background:none; color:var(--text); font-family:'Sora',sans-serif;
+      font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s;
+    }
+    .chat-action-btn:hover { background:var(--surface); }
+    .chat-action-btn.primary { background:var(--accent); border-color:var(--accent); }
+
+    .chat-messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; }
+    .chat-messages::-webkit-scrollbar { width:4px; }
+    .chat-messages::-webkit-scrollbar-track { background:transparent; }
+    .chat-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+    .msg { display:flex; gap:10px; max-width:80%; }
+    .msg.user { flex-direction:row-reverse; align-self:flex-end; }
+    .msg-avatar { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:14px; }
+    .msg.ai .msg-avatar { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+    .msg.user .msg-avatar { background:linear-gradient(135deg,var(--purple),var(--accent)); }
+    .msg-bubble {
+      padding:12px 16px; border-radius:14px; font-size:14px; line-height:1.6;
+    }
+    .msg.ai .msg-bubble { background:var(--surface); border:1px solid var(--border); border-radius:4px 14px 14px 14px; }
+    .msg.user .msg-bubble { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:white; border-radius:14px 4px 14px 14px; }
+    .msg-time { font-size:10px; color:var(--muted); margin-top:4px; text-align:right; }
+
+    .typing-indicator { display:flex; gap:4px; align-items:center; padding:8px; }
+    .typing-dot { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:typingBounce 1.2s infinite; }
+    .typing-dot:nth-child(2) { animation-delay:0.2s; }
+    .typing-dot:nth-child(3) { animation-delay:0.4s; }
+    @keyframes typingBounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+    .chat-input-area { padding:16px 20px; border-top:1px solid var(--border); }
+    .chat-input-row { display:flex; gap:10px; align-items:flex-end; }
+    .chat-input {
+      flex:1; background:var(--surface); border:1.5px solid var(--border);
+      border-radius:14px; padding:12px 16px;
+      color:var(--text); font-family:'Sora',sans-serif; font-size:14px;
+      resize:none; outline:none; max-height:120px; transition:border-color 0.2s;
+      line-height:1.5;
+    }
+    .chat-input:focus { border-color:var(--accent); }
+    .chat-input::placeholder { color:var(--muted); }
+    .send-btn {
+      width:46px; height:46px; border-radius:12px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+      font-size:18px; transition:all 0.2s; flex-shrink:0;
+    }
+    .send-btn:hover { transform:scale(1.05); box-shadow:0 4px 16px rgba(59,130,246,0.4); }
+
+    /* Quick prompts */
+    .quick-prompts { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .quick-btn {
+      padding:6px 12px; border-radius:8px;
+      background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.2);
+      color:var(--accent); font-family:'Sora',sans-serif; font-size:12px;
+      cursor:pointer; transition:all 0.2s;
+    }
+    .quick-btn:hover { background:rgba(59,130,246,0.15); }
+
+    /* Progress page */
+    .progress-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    .progress-card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:24px; }
+    .progress-card h3 { font-size:15px; font-weight:700; margin-bottom:16px; }
+    .prog-item { margin-bottom:14px; }
+    .prog-header { display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px; }
+    .prog-name { font-weight:600; }
+    .prog-pct { font-family:'JetBrains Mono',monospace; font-weight:700; }
+    .prog-bar { height:8px; background:var(--border); border-radius:4px; overflow:hidden; }
+    .prog-fill { height:100%; border-radius:4px; transition:width 0.8s ease; }
+    .prog-fill.excellent { background:linear-gradient(90deg,var(--green),#34d399); }
+    .prog-fill.good { background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+    .prog-fill.average { background:linear-gradient(90deg,var(--yellow),#fcd34d); }
+    .prog-fill.poor { background:linear-gradient(90deg,var(--red),#f87171); }
+
+    .streak-card {
+      background:linear-gradient(135deg,rgba(245,158,11,0.1),rgba(239,68,68,0.1));
+      border:1px solid rgba(245,158,11,0.2); border-radius:18px; padding:24px;
+      display:flex; align-items:center; gap:20px; margin-bottom:20px;
+    }
+    .streak-fire { font-size:48px; }
+    .streak-info h2 { font-size:32px; font-weight:800; }
+    .streak-info p { font-size:14px; color:var(--muted); }
+
+    /* Career page */
+    .career-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-top:20px; }
+    .career-card {
+      background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px;
+      cursor:pointer; transition:all 0.3s;
+    }
+    .career-card:hover { transform:translateY(-4px); border-color:var(--accent); }
+    .career-icon { font-size:36px; margin-bottom:12px; }
+    .career-title { font-size:15px; font-weight:700; margin-bottom:4px; }
+    .career-match { font-size:12px; color:var(--green); font-weight:700; }
+    .career-desc { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5; }
+    .career-skills { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+    .skill-tag {
+      padding:3px 8px; border-radius:6px;
+      background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.2);
+      font-size:10px; color:var(--accent); font-weight:600;
+    }
+
+    /* Responsive */
+    @media(max-width:900px) {
+      .sidebar { width:60px; padding:16px 8px; }
+      .sidebar-logo h2, .sidebar-logo p, .nav-section, .nav-item span:last-child, .user-info { display:none; }
+      .main { margin-left:60px; }
+      .stats-row { grid-template-columns:1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🧠</div>
+    <div>
+      <h2>Smart Study</h2>
+      <p>AI Advisor</p>
+    </div>
+  </div>
+
+  <div class="nav-section">ASOSIY</div>
+  <div class="nav-item active" onclick="showPage('home')">
+    <span>🏠</span><span>Bosh sahifa</span>
+  </div>
+  <div class="nav-item" onclick="showPage('subjects')">
+    <span>📚</span><span>Fanlar</span>
+    <span class="badge">10</span>
+  </div>
+  <div class="nav-item" onclick="showPage('ai')">
+    <span>🤖</span><span>AI Ustoz</span>
+  </div>
+  <div class="nav-item" onclick="showPage('tests')">
+    <span>📝</span><span>Testlar</span>
+  </div>
+
+  <div class="nav-section">TAHLIL</div>
+  <div class="nav-item" onclick="window.location.href='progress.html'">
+    <span>📊</span><span>Progress</span>
+  </div>
+  <div class="nav-item" onclick="showPage('career')">
+    <span>🎯</span><span>Karyera</span>
+  </div>
+  <div class="nav-item" onclick="showPage('books')">
+    <span>📖</span><span>Kitoblar</span>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="user-card">
+      <div class="user-avatar" id="sidebarAvatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebarName">Foydalanuvchi</div>
+        <div class="user-role" id="sidebarRole">Talaba</div>
+      </div>
+      <button class="logout-btn" onclick="window.location.href='profile.html'" title="Profil" style="font-size:14px;margin-right:2px;">⚙️</button>
+      <button class="logout-btn" onclick="logout()" title="Chiqish">⏏</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="page-home">
+    <div class="page-header">
+      <h1 id="welcomeText">Xush kelibsiz! 👋</h1>
+      <p>Bugun qaysi mavzuni o'rganamiz?</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card blue">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-value" id="streakVal">0</div>
+        <div class="stat-label">Kunlik streak</div>
+        <div class="stat-change up">🔥 Davom eting!</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="testsVal">0</div>
+        <div class="stat-label">Bajarilgan testlar</div>
+        <div class="stat-change up">+0 bugun</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-icon">📈</div>
+        <div class="stat-value" id="avgScore">0%</div>
+        <div class="stat-label">O'rtacha ball</div>
+        <div class="stat-change">Barcha fanlar</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value" id="masteredVal">0</div>
+        <div class="stat-label">O'zlashtirilgan mavzu</div>
+        <div class="stat-change up">Zo'r natija!</div>
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+      <div style="background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(6,182,212,0.1));border:1px solid rgba(59,130,246,0.25);border-radius:18px;padding:24px;cursor:pointer;" onclick="showPage('ai')">
+        <div style="font-size:32px;margin-bottom:10px;">🤖</div>
+        <h3 style="font-size:16px;font-weight:800;margin-bottom:4px;">AI Ustoz bilan gaplash</h3>
+        <p style="font-size:13px;color:var(--muted);">Har qanday mavzuni tushuntiradi</p>
+      </div>
+      <div style="background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(52,211,153,0.1));border:1px solid rgba(16,185,129,0.25);border-radius:18px;padding:24px;cursor:pointer;" onclick="showPage('tests')">
+        <div style="font-size:32px;margin-bottom:10px;">📝</div>
+        <h3 style="font-size:16px;font-weight:800;margin-bottom:4px;">Test yechish</h3>
+        <p style="font-size:13px;color:var(--muted);">Bilimingizni sinab ko'ring</p>
+      </div>
+    </div>
+
+    <!-- Recent subjects -->
+    <h3 style="font-size:16px;font-weight:800;margin-bottom:14px;">📚 Fanlar (10 ta)</h3>
+    <div class="subjects-grid" id="homeSubjects"></div>
+  </div>
+
+  <!-- SUBJECTS PAGE -->
+  <div class="page" id="page-subjects">
+    <div class="page-header">
+      <h1>📚 Barcha Fanlar</h1>
+      <p>Fan tanlang va o'rganishni boshlang</p>
+    </div>
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" id="subjectSearch" placeholder="Fan yoki mavzu qidiring..." oninput="filterSubjects()"/>
+      <div class="search-filters">
+        <button class="filter-btn active" onclick="filterLevel('all', this)">Barchasi</button>
+        <button class="filter-btn" onclick="filterLevel('beginner', this)">Boshlang'ich</button>
+        <button class="filter-btn" onclick="filterLevel('intermediate', this)">O'rta</button>
+        <button class="filter-btn" onclick="filterLevel('advanced', this)">Oliy</button>
+      </div>
+    </div>
+    <div class="subjects-grid" id="allSubjects"></div>
+  </div>
+
+  <!-- AI CHAT PAGE -->
+  <div class="page" id="page-ai">
+    <div class="page-header">
+      <h1>🤖 AI Ustoz</h1>
+      <p>Sun'iy intellekt yordamida istalgan mavzuni o'rganing</p>
+    </div>
+    <div class="chat-layout">
+      <div class="chat-sidebar">
+        <h3>Mavzular</h3>
+        <div id="chatTopics"></div>
+      </div>
+      <div class="chat-main">
+        <div class="chat-header">
+          <div class="ai-avatar">🤖</div>
+          <div class="chat-header-info">
+            <h3>Smart AI Ustoz</h3>
+            <p>● Faol</p>
+          </div>
+          <div class="chat-actions">
+            <button class="chat-action-btn" onclick="clearChat()">🗑 Tozalash</button>
+            <button class="chat-action-btn primary" onclick="showPage('tests')">📝 Test boshlash</button>
+          </div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg ai">
+            <div class="msg-avatar">🤖</div>
+            <div>
+              <div class="msg-bubble">
+                Assalomu alaykum! Men Smart Study AI Ustozi. Istalgan fan bo'yicha savolingizni bering — <strong>matematika, fizika, dasturlash, tarix</strong> va boshqa ko'p fanlarni bilaman. Qanday yordam bera olaman? 📚
+              </div>
+              <div class="msg-time">Hozir</div>
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <div class="quick-prompts">
+            <button class="quick-btn" onclick="quickPrompt('Integral nima? Tushuntir')">∫ Integral</button>
+            <button class="quick-btn" onclick="quickPrompt('Nyuton qonunlarini tushuntirib ber')">⚡ Nyuton qonunlari</button>
+            <button class="quick-btn" onclick="quickPrompt('Python da loop qanday ishlaydi?')">💻 Python loop</button>
+            <button class="quick-btn" onclick="quickPrompt('O\'zbek tilida gap bo\'laklari nechta?')">📖 Gap bo'laklari</button>
+            <button class="quick-btn" onclick="quickPrompt('Birinchi jahon urushi sabablari')">🌍 Jahon urushi</button>
+          </div>
+          <div class="chat-input-row">
+            <textarea class="chat-input" id="chatInput" placeholder="Savolingizni yozing..." rows="1"
+              onkeydown="handleChatKey(event)"
+              oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+            <button class="send-btn" onclick="sendMessage()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TESTS PAGE -->
+  <div class="page" id="page-tests">
+    <div class="page-header">
+      <h1>📝 Testlar</h1>
+      <p>Fan tanlang va bilimingizni tekshiring</p>
+    </div>
+    <div id="testSelector" style="display:block;">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;color:var(--muted);">FAN TANLANG</h3>
+      <div class="subjects-grid" id="testSubjectList"></div>
+    </div>
+    <div id="testArea" style="display:none;"></div>
+    <div id="testResult" style="display:none;"></div>
+  </div>
+
+  <!-- PROGRESS PAGE -->
+  <div class="page" id="page-progress">
+    <div class="page-header">
+      <h1>📊 Progress & Statistika</h1>
+      <p>O'zlashtirish darajangiz tahlili</p>
+    </div>
+    <div class="streak-card">
+      <div class="streak-fire">🔥</div>
+      <div class="streak-info">
+        <h2 id="bigStreak">0 kun</h2>
+        <p>Uzluksiz o'qish seriyasi</p>
+      </div>
+    </div>
+    <div class="progress-grid">
+      <div class="progress-card">
+        <h3>📚 Fanlar bo'yicha o'zlashtirish</h3>
+        <div id="progressBars"></div>
+      </div>
+      <div class="progress-card">
+        <h3>📈 Umumiy statistika</h3>
+        <div id="generalStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAREER PAGE -->
+  <div class="page" id="page-career">
+    <div class="page-header">
+      <h1>🎯 Karyera Tavsiyalari</h1>
+      <p>Natijalaringizga asoslangan kasb yo'nalishlari</p>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:20px;">
+      <h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">AI tahlil natijalari</h3>
+      <p id="careerAnalysis" style="color:var(--muted);font-size:14px;line-height:1.7;">
+        Ko'proq test yechib, AI aniqroq tavsiya bera oladi. Hozircha umumiy tavsiyalar ko'rsatilmoqda.
+      </p>
+    </div>
+    <div class="career-grid" id="careerCards"></div>
+  </div>
+
+  <!-- BOOKS PAGE -->
+  <div class="page" id="page-books">
+    <div class="page-header">
+      <h1>📖 Kitoblar va Resurslar</h1>
+      <p>Ishonchli manbalardagi o'quv materiallari</p>
+    </div>
+    <div class="subjects-grid" id="booksList"></div>
+  </div>
+
+</main>
+
+<script>
+// ===================== DATA =====================
+const SUBJECTS = [
+  { id:'math', name:'Matematika', emoji:'📐', color:'#3b82f6', cls:'s-math',
+    topics:['Algebra','Geometriya','Trigonometriya','Integral','Differensial','Limit','Matritsa','Kombinatorika','Ehtimollik'],
+    level:'Oliy daraja', progress:0 },
+  { id:'physics', name:'Fizika', emoji:'⚡', color:'#8b5cf6', cls:'s-physics',
+    topics:['Mexanika','Termodinamika','Elektr','Optika','Kvant fizikasi','Magnit maydon'],
+    level:'Oliy daraja', progress:0 },
+  { id:'chemistry', name:'Kimyo', emoji:'🧪', color:'#06b6d4', cls:'s-chem',
+    topics:['Organik kimyo','Anorganik kimyo','Kimyoviy reaksiyalar','Davriy jadval','Elektrokimyo'],
+    level:'O\'rta daraja', progress:0 },
+  { id:'biology', name:'Biologiya', emoji:'🌿', color:'#10b981', cls:'s-bio',
+    topics:['Hujayra biologiyasi','Genetika','Anatomiya','Ekologiya','Evolyutsiya'],
+    level:'O\'rta daraja', progress:0 },
+  { id:'programming', name:'Dasturlash', emoji:'💻', color:'#f59e0b', cls:'s-prog',
+    topics:['C++ asoslari','Python','Algoritmlar','Ma\'lumotlar tuzilmasi','OOP','Veb dasturlash'],
+    level:'Oliy daraja', progress:0 },
+  { id:'uzbek', name:'Ona tili', emoji:'📖', color:'#ec4899', cls:'s-lang',
+    topics:['Fonetika','Leksika','Grammatika','Imlo','Uslubiyat','Adabiyot'],
+    level:'O\'rta daraja', progress:0 },
+  { id:'english', name:'Ingliz tili', emoji:'🌍', color:'#3b82f6', cls:'s-eng',
+    topics:['Grammar','Vocabulary','Reading','Writing','Speaking','IELTS'],
+    level:'O\'rta daraja', progress:0 },
+  { id:'history', name:'Tarix', emoji:'📜', color:'#ef4444', cls:'s-hist',
+    topics:['O\'zbekiston tarixi','Qadimgi tarix','O\'rta asrlar','Yangi davr','Mustaqillik'],
+    level:'O\'rta daraja', progress:0 },
+  { id:'informatics', name:'Informatika', emoji:'🖥', color:'#14b8a6', cls:'s-info',
+    topics:['Kompyuter asoslari','MS Office','Tarmoqlar','Kiberhavfsizlik','Ma\'lumotlar bazasi'],
+    level:'Boshlang\'ich', progress:0 },
+  { id:'economics', name:'Iqtisodiyot', emoji:'📊', color:'#84cc16', cls:'s-econ',
+    topics:['Mikroiqtisodiyot','Makroiqtisodiyot','Moliya','Bozor iqtisodiyoti','Tadbirkorlik'],
+    level:'O\'rta daraja', progress:0 },
+];
+
+const BOOKS = [
+  { subj:'math', title:'Algebra va Matematika Tahlili', url:'https://www.khanacademy.org/math', icon:'📐' },
+  { subj:'physics', title:'Fizika — Khan Academy', url:'https://www.khanacademy.org/science/physics', icon:'⚡' },
+  { subj:'programming', title:'C++ Reference', url:'https://cppreference.com', icon:'💻' },
+  { subj:'programming', title:'Python Docs', url:'https://docs.python.org', icon:'🐍' },
+  { subj:'english', title:'Cambridge English', url:'https://www.cambridgeenglish.org', icon:'🌍' },
+  { subj:'history', title:'O\'zbekiston tarixi portali', url:'https://ziyouz.com', icon:'📜' },
+  { subj:'chemistry', title:'Chemistry LibreTexts', url:'https://chem.libretexts.org', icon:'🧪' },
+  { subj:'biology', title:'Khan Academy — Biology', url:'https://www.khanacademy.org/science/biology', icon:'🌿' },
+  { subj:'economics', title:'Investopedia', url:'https://www.investopedia.com', icon:'📊' },
+  { subj:'informatics', title:'W3Schools', url:'https://www.w3schools.com', icon:'🖥' },
+];
+
+let stats = JSON.parse(localStorage.getItem('studyStats') || '{"streak":1,"tests":0,"avgScore":0,"mastered":0,"subjectProgress":{}}');
+let chatHistory = [];
+let currentTestSubject = null;
+let currentTest = null;
+let currentTestAnswers = [];
+
+// ===================== INIT =====================
+document.addEventListener('DOMContentLoaded', () => {
+  const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+  if (!user.email) { window.location.href = 'login.html'; return; }
+
+  const name = user.name || user.email.split('@')[0];
+  document.getElementById('welcomeText').textContent = `Xush kelibsiz, ${name}! 👋`;
+  document.getElementById('sidebarName').textContent = name;
+  document.getElementById('sidebarRole').textContent = user.role === 'teacher' ? 'O\'qituvchi' : 'Talaba';
+  document.getElementById('sidebarAvatar').textContent = name[0].toUpperCase();
+
+  renderStats();
+  renderSubjects('homeSubjects', 6);
+  renderSubjects('allSubjects');
+  renderSubjects('testSubjectList');
+  renderChatTopics();
+  renderProgress();
+  renderCareer();
+  renderBooks();
+  // Kirish faolligini yozish
+  logActivity('dashboard_kirdi', 'home');
+});
+
+// ===================== STATS =====================
+function renderStats() {
+  document.getElementById('streakVal').textContent = stats.streak;
+  document.getElementById('testsVal').textContent = stats.tests;
+  document.getElementById('avgScore').textContent = stats.avgScore + '%';
+  document.getElementById('masteredVal').textContent = stats.mastered;
+  document.getElementById('bigStreak').textContent = stats.streak + ' kun';
+}
+function saveStats() { localStorage.setItem('studyStats', JSON.stringify(stats)); }
+
+// ===================== SUBJECTS =====================
+function renderSubjects(containerId, limit) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const list = limit ? SUBJECTS.slice(0, limit) : SUBJECTS;
+  container.innerHTML = list.map(s => {
+    const prog = stats.subjectProgress[s.id] || 0;
+    const progColor = prog >= 90 ? '#10b981' : prog >= 60 ? '#3b82f6' : prog >= 30 ? '#f59e0b' : '#ef4444';
+    return `<div class="subject-card ${s.cls}" onclick="openSubject('${s.id}')">
+      <div class="subject-emoji">${s.emoji}</div>
+      <div class="subject-name">${s.name}</div>
+      <div class="subject-level">${s.level} • ${s.topics.length} mavzu</div>
+      <div class="subject-progress">
+        <div class="subject-progress-bar" style="width:${prog}%;background:${progColor}"></div>
+      </div>
+      <div class="subject-stats">
+        <span>${prog}% o'zlashtirildi</span>
+        <span>${s.topics.length} mavzu</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openSubject(id) {
+  // Fan sahifasiga o'tish
+  window.location.href = 'subject.html?subject=' + id;
+}
+
+function filterSubjects() {
+  const q = document.getElementById('subjectSearch').value.toLowerCase();
+  const cards = document.querySelectorAll('#allSubjects .subject-card');
+  cards.forEach((c, i) => {
+    const s = SUBJECTS[i];
+    const match = s.name.toLowerCase().includes(q) || s.topics.some(t => t.toLowerCase().includes(q));
+    c.style.display = match ? 'block' : 'none';
+  });
+}
+function filterLevel(level, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const cards = document.querySelectorAll('#allSubjects .subject-card');
+  cards.forEach((c, i) => {
+    const s = SUBJECTS[i];
+    const show = level === 'all' ||
+      (level === 'beginner' && s.level.includes('Boshlang')) ||
+      (level === 'intermediate' && s.level.includes('O\'rta')) ||
+      (level === 'advanced' && s.level.includes('Oliy'));
+    c.style.display = show ? 'block' : 'none';
+  });
+}
+
+// ===================== CHAT =====================
+function renderChatTopics() {
+  const container = document.getElementById('chatTopics');
+  container.innerHTML = SUBJECTS.map(s =>
+    `<div class="chat-topic" data-subj="${s.id}" onclick="selectTopic('${s.id}')">
+      <span class="t-icon">${s.emoji}</span>${s.name}
+    </div>`
+  ).join('');
+}
+
+function selectTopic(id) {
+  document.querySelectorAll('.chat-topic').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[data-subj="${id}"]`).classList.add('active');
+  const subj = SUBJECTS.find(s => s.id === id);
+  document.getElementById('chatInput').value = `${subj.name} haqida qisqacha ma'lumot bering`;
+  document.getElementById('chatInput').focus();
+}
+
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+function quickPrompt(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+
+  addMessage('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  // AI savolni yozish
+  logActivity('AI_savol: ' + text.substring(0, 50), 'AI Ustoz');
+
+  // Typing indicator
+  const typingId = addTyping();
+
+  try {
+    const systemPrompt = `Sen "Smart Study AI Ustozi" - O'zbekistondagi talabalar uchun yaratilgan aqlli o'qitish yordamchisisisan.
+Sen quyidagi fanlarni mukammal bilasan: Matematika, Fizika, Kimyo, Biologiya, Dasturlash (C++, Python), Ona tili (O'zbek), Ingliz tili, Tarix, Informatika, Iqtisodiyot.
+O'zbek tilida javob ber. Tushuntirishda:
+- Oddiy va aniq tilda tushuntir
+- Misollar keltir
+- Formulalar va qoidalarni ko'rsat
+- Talaba bilmasa, bosqichma-bosqich tushuntir
+- Mavzu tugaganda "Test yechmoqchimisiz?" deb so'ra`;
+
+    const groqMsgs = [{ role: 'system', content: systemPrompt }, ...chatHistory];
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer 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'
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 1000,
+        messages: groqMsgs
+      })
+    });
+    const data = await response.json();
+    removeTyping(typingId);
+    const reply = data.choices?.[0]?.message?.content || 'Kechirasiz, javob bera olmadim.';
+    addMessage('ai', reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+    if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+  } catch (err) {
+    removeTyping(typingId);
+    addMessage('ai', '⚠️ Tarmoq xatosi. Iltimos, qayta urinib ko\'ring.');
+  }
+}
+
+function addMessage(role, text) {
+  const container = document.getElementById('chatMessages');
+  const time = new Date().toLocaleTimeString('uz', {hour:'2-digit', minute:'2-digit'});
+  const avatar = role === 'ai' ? '🤖' : (JSON.parse(localStorage.getItem('currentUser')||'{}').name||'U')[0].toUpperCase();
+  const formattedText = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code style="background:var(--surface);padding:2px 6px;border-radius:4px;font-family:monospace">$1</code>')
+    .replace(/\n/g, '<br>');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="msg-avatar">${avatar}</div>
+    <div><div class="msg-bubble">${formattedText}</div><div class="msg-time">${time}</div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing-' + Date.now();
+  div.innerHTML = `<div class="msg-avatar">🤖</div>
+    <div class="msg-bubble"><div class="typing-indicator">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div.id;
+}
+function removeTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+function clearChat() {
+  chatHistory = [];
+  document.getElementById('chatMessages').innerHTML = '';
+  addMessage('ai', 'Chat tozalandi. Yangi savol bering! 🗑');
+}
+
+// ===================== TESTS =====================
+async function startTest(subjId) {
+  currentTestSubject = SUBJECTS.find(s => s.id === subjId);
+  if (!currentTestSubject) return;
+
+  document.getElementById('testSelector').style.display = 'none';
+  document.getElementById('testResult').style.display = 'none';
+  document.getElementById('testArea').style.display = 'block';
+  document.getElementById('testArea').innerHTML = `
+    <div style="text-align:center;padding:40px;">
+      <div style="font-size:40px;margin-bottom:16px;">⏳</div>
+      <h3>Test tayyorlanmoqda...</h3>
+      <p style="color:var(--muted);margin-top:8px;">AI ${currentTestSubject.name} bo'yicha 5 ta savol yaratmoqda</p>
+    </div>`;
+
+  try {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer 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 '
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `${currentTestSubject.name} fanidan 5 ta test savoli tuzib ber. Har bir savolda 4 ta variant bo'lsin (A, B, C, D). FAQAT JSON formatida javob ber: [{"question":"savol","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"tushuntirish"}] answer - to'g'ri javob indeksi (0,1,2,3). O'zbek tilida yoz.`
+        }]
+      })
+    });
+    const data = await response.json();
+    let raw = data.choices?.[0]?.message?.content || '[]';
+    raw = raw.replace(/```json|```/g, '').trim();
+    currentTest = JSON.parse(raw);
+    currentTestAnswers = new Array(currentTest.length).fill(-1);
+    renderTest();
+  } catch (e) {
+    document.getElementById('testArea').innerHTML = `
+      <button onclick="document.getElementById('testSelector').style.display='block';document.getElementById('testArea').style.display='none';" 
+        style="background:none;border:none;color:var(--accent);cursor:pointer;margin-bottom:20px;">← Orqaga</button>
+      <p style="color:var(--red);">Test yuklashda xato. Qayta urinib ko'ring.</p>`;
+  }
+}
+
+function renderTest() {
+  const area = document.getElementById('testArea');
+  area.innerHTML = `
+    <button onclick="document.getElementById('testSelector').style.display='block';document.getElementById('testArea').style.display='none';" 
+      style="background:none;border:none;color:var(--accent);cursor:pointer;margin-bottom:20px;font-family:Sora,sans-serif;font-size:14px;">← Fanlar</button>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:20px;">
+      <h2 style="font-size:20px;font-weight:800;">${currentTestSubject.emoji} ${currentTestSubject.name} — Test</h2>
+      <p style="color:var(--muted);font-size:13px;">${currentTest.length} ta savol • AI tomonidan yaratilgan</p>
+    </div>
+    ${currentTest.map((q, qi) => `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:14px;" id="q${qi}">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">${qi+1}. ${q.question}</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          ${q.options.map((opt, oi) => `
+            <div onclick="selectAnswer(${qi},${oi})" id="opt${qi}_${oi}"
+              style="padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;
+              font-size:13px;transition:all 0.2s;background:var(--surface);">
+              ${opt}
+            </div>`).join('')}
+        </div>
+      </div>`).join('')}
+    <button onclick="submitTest()" style="width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;color:white;font-family:Sora,sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;">
+      Testni yakunlash ✓
+    </button>`;
+}
+
+function selectAnswer(qi, oi) {
+  currentTestAnswers[qi] = oi;
+  for (let i = 0; i < 4; i++) {
+    const el = document.getElementById(`opt${qi}_${i}`);
+    if (el) el.style.borderColor = i === oi ? 'var(--accent)' : 'var(--border)';
+    if (el) el.style.background = i === oi ? 'rgba(59,130,246,0.1)' : 'var(--surface)';
+  }
+}
+
+function submitTest() {
+  if (currentTestAnswers.includes(-1)) {
+    alert('Barcha savollarga javob bering!'); return;
+  }
+  let correct = 0;
+  currentTest.forEach((q, i) => { if (currentTestAnswers[i] === q.answer) correct++; });
+  const pct = Math.round((correct / currentTest.length) * 100);
+  
+  // Update stats
+  stats.tests++;
+  stats.avgScore = Math.round((stats.avgScore * (stats.tests-1) + pct) / stats.tests);
+  if (pct >= 90) stats.mastered++;
+  stats.subjectProgress[currentTestSubject.id] = pct;
+  saveStats();
+  // Test natijasini yozish
+  logActivity('Test natijasi: ' + pct + '% (' + currentTestSubject.name + ')', 'Testlar');
+
+  showTestResult(correct, pct);
+}
+
+function showTestResult(correct, pct) {
+  document.getElementById('testArea').style.display = 'none';
+  const result = document.getElementById('testResult');
+  result.style.display = 'block';
+  
+  const emoji = pct >= 90 ? '🏆' : pct >= 60 ? '📈' : '📚';
+  const msg = pct >= 90 ? 'Ajoyib natija! Mavzuni mukammal o\'zlashtirdingiz!' :
+    pct >= 60 ? 'Yaxshi natija! Biroz ko\'proq takrorlash tavsiya etiladi.' :
+    'Mavzuni yana bir marta o\'rganish lozim. AI Ustoz yordam beradi!';
+  const color = pct >= 90 ? 'var(--green)' : pct >= 60 ? 'var(--accent)' : 'var(--red)';
+
+  result.innerHTML = `
+    <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:40px;max-width:500px;margin:0 auto;">
+      <div style="font-size:56px;margin-bottom:16px;">${emoji}</div>
+      <h2 style="font-size:48px;font-weight:800;color:${color};letter-spacing:-2px;">${pct}%</h2>
+      <p style="font-size:16px;font-weight:700;margin:8px 0;">${correct}/${currentTest.length} to'g'ri javob</p>
+      <p style="color:var(--muted);font-size:14px;margin:12px 0 24px;line-height:1.6;">${msg}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button onclick="showPage('ai')" style="padding:12px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:10px;color:var(--accent);font-family:Sora,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">
+          🤖 AI bilan takrorlash
+        </button>
+        <button onclick="startTest('${currentTestSubject.id}')" style="padding:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:10px;color:white;font-family:Sora,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">
+          🔄 Qayta yechish
+        </button>
+      </div>
+    </div>`;
+  
+  renderStats();
+}
+
+// ===================== PROGRESS =====================
+function renderProgress() {
+  const bars = document.getElementById('progressBars');
+  if (!bars) return;
+  bars.innerHTML = SUBJECTS.map(s => {
+    const p = stats.subjectProgress[s.id] || 0;
+    const cls = p >= 90 ? 'excellent' : p >= 60 ? 'good' : p >= 30 ? 'average' : 'poor';
+    return `<div class="prog-item">
+      <div class="prog-header"><span class="prog-name">${s.emoji} ${s.name}</span><span class="prog-pct">${p}%</span></div>
+      <div class="prog-bar"><div class="prog-fill ${cls}" style="width:${p}%"></div></div>
+    </div>`;
+  }).join('');
+
+  const gen = document.getElementById('generalStats');
+  if (gen) gen.innerHTML = `
+    <div style="display:grid;gap:12px;">
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface);border-radius:10px;">
+        <span style="color:var(--muted);">Jami testlar</span><strong>${stats.tests}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface);border-radius:10px;">
+        <span style="color:var(--muted);">O'rtacha ball</span><strong style="color:var(--accent)">${stats.avgScore}%</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface);border-radius:10px;">
+        <span style="color:var(--muted);">O'zlashtirilgan</span><strong style="color:var(--green)">${stats.mastered} mavzu</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface);border-radius:10px;">
+        <span style="color:var(--muted);">Streak</span><strong style="color:var(--yellow)">🔥 ${stats.streak} kun</strong>
+      </div>
+    </div>`;
+}
+
+// ===================== CAREER =====================
+const CAREERS = [
+  { icon:'💻', title:'Dasturchi / Software Engineer', match:85, desc:'Frontend, backend yoki mobile dasturchi sifatida ishlash', skills:['C++','Python','Algoritm','OOP'] },
+  { icon:'🔬', title:'Fan va Tadqiqot', match:78, desc:'Ilmiy tadqiqot, laboratoriya, innovatsiya sohasida', skills:['Fizika','Kimyo','Matematika'] },
+  { icon:'📊', title:'Ma\'lumotlar Tahlilchisi', match:82, desc:'Big Data, statistika va AI sohasida ishlash', skills:['Matematika','Informatika','Python'] },
+  { icon:'🏫', title:'O\'qituvchi / Pedagog', match:75, desc:'Bilimingizni boshqalarga o\'rgatish', skills:['Ona tili','Tarix','Pedagogika'] },
+  { icon:'💰', title:'Iqtisodchi / Moliyachi', match:70, desc:'Bank, moliya, biznes sohasida karyera', skills:['Iqtisodiyot','Matematika','Ingliz tili'] },
+  { icon:'🌐', title:'Xalqaro Munosabatlar', match:68, desc:'Diplomatiya, xalqaro tashkilotlar', skills:['Ingliz tili','Tarix','Siyosatshunoslik'] },
+];
+
+function renderCareer() {
+  const container = document.getElementById('careerCards');
+  if (!container) return;
+  container.innerHTML = CAREERS.map(c => `
+    <div class="career-card">
+      <div class="career-icon">${c.icon}</div>
+      <div class="career-title">${c.title}</div>
+      <div class="career-match">● ${c.match}% mos</div>
+      <div class="career-desc">${c.desc}</div>
+      <div class="career-skills">${c.skills.map(s => `<span class="skill-tag">${s}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+// ===================== BOOKS =====================
+function renderBooks() {
+  const container = document.getElementById('booksList');
+  if (!container) return;
+  container.innerHTML = BOOKS.map(b => `
+    <div class="subject-card" onclick="window.open('${b.url}','_blank')" style="cursor:pointer;">
+      <div class="subject-emoji">${b.icon}</div>
+      <div class="subject-name">${b.title}</div>
+      <div class="subject-level" style="color:var(--accent);">🔗 Bepul manba</div>
+      <div style="margin-top:10px;font-size:11px;color:var(--muted);">Tashqi saytga o'tish →</div>
+    </div>`).join('');
+}
+
+// ===================== NAV =====================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event?.currentTarget?.classList?.add('active');
+  if (id === 'progress') renderProgress();
+  if (id === 'home') { renderStats(); renderSubjects('homeSubjects', 6); }
+  // Faollikni yozish
+  logActivity('sahifa_kirish', id);
+}
+
+function logout() {
+  if (confirm('Tizimdan chiqishni tasdiqlaysizmi?')) {
+    localStorage.removeItem('currentUser');
+    window.location.href = 'login.html';
+  }
+}
+
+// Test subjects render
+document.addEventListener('DOMContentLoaded', () => {
+  const tsl = document.getElementById('testSubjectList');
+  if (tsl) {
+    tsl.innerHTML = SUBJECTS.map(s => `
+      <div class="subject-card ${s.cls}" onclick="startTest('${s.id}')">
+        <div class="subject-emoji">${s.emoji}</div>
+        <div class="subject-name">${s.name}</div>
+        <div class="subject-level">${s.topics.length} mavzu • AI test</div>
+        <div style="margin-top:10px;font-size:12px;color:var(--accent);font-weight:700;">Test boshlash →</div>
+      </div>`).join('');
+  }
+});
+</script>
+</body>
+</html>
